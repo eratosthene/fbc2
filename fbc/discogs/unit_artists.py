@@ -120,6 +120,11 @@ def backfill(apply=False, pause=PAUSE, echo=print):
         if not artists:
             artists = _by_name(unit, by_name)
             source = "name" if artists else None
+        # A Release can list one Artist twice; a Unit has each once. (A dry
+        # run may hold Discogs's own dicts instead of Artists.)
+        artists = list(
+            {getattr(a, "artist_id", None) or a["id"]: a for a in artists}.values()
+        )
         if not artists:
             counts["unfiled"] += 1
             continue

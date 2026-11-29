@@ -657,6 +657,11 @@ DiscogsRelease.purchase_lot_date = (
 # them back when a Release is forgotten, so a sold Unit keeps its Artists.
 # Done as the session flushes, so every way of linking a Unit (the forms,
 # Identify, the syncs) is covered without each one remembering to.
+def _once(artists):
+    """The Artists, each once. A Release can list one twice; a Unit can't."""
+    return list(dict.fromkeys(artists))
+
+
 @event.listens_for(Session, "before_flush")
 def _follow_release_artists(session, flush_context, instances):
     def changed(obj, *names):
@@ -674,9 +679,9 @@ def _follow_release_artists(session, flush_context, instances):
                 if obj.discogs_release_id:
                     release = session.get(DiscogsRelease, obj.discogs_release_id)
             if release is not None:
-                obj.artists = list(release.artists)
+                obj.artists = _once(release.artists)
         elif isinstance(obj, DiscogsRelease) and changed(obj, "artists"):
             for unit in session.query(Unit).filter_by(
                 discogs_release_id=obj.release_id
             ):
-                unit.artists = list(obj.artists)
+                unit.artists = _once(obj.artists)
