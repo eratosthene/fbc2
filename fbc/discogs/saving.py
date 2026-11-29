@@ -160,6 +160,25 @@ def mark_ended_discogs_listings(seen_ids):
     return ended
 
 
+def get_or_add_artist(artist_id, name):
+    """The Artist with this Discogs id, added (and committed) if it is new."""
+    from fbc import db
+    from fbc.models.discogs import Artist
+
+    adoc = db.session.query(Artist).filter_by(artist_id=artist_id).first()
+    if not adoc:
+        sn = ""
+        if name.startswith("The "):
+            sn = name.removeprefix("The ") + ", The"
+            logger.debug("Replacing /" + name + "/ with /" + sn + "/")
+        adoc = Artist(artist_id=artist_id, name=name, sort_name=sn)
+        db.session.add(adoc)
+        db.session.commit()
+        db.session.refresh(adoc)
+        logger.info("Added artist " + str(adoc))
+    return adoc
+
+
 def add_discogs_release(item):
     """
     Save one item of the Discogs collection (the JSON Discogs sent: its
@@ -169,7 +188,6 @@ def add_discogs_release(item):
     the item, so they are fetched from Discogs.
     """
     from fbc.models.discogs import (
-        Artist,
         DiscogsInstance,
         DiscogsRelease,
         Genre,
@@ -187,18 +205,7 @@ def add_discogs_release(item):
     genres = []
     styles = []
     for artist in info.get("artists") or []:
-        adoc = db.session.query(Artist).filter_by(artist_id=artist["id"]).first()
-        if not adoc:
-            sn = ""
-            n = artist["name"]
-            if n.startswith("The "):
-                sn = n.removeprefix("The ") + ", The"
-                logger.debug("Replacing /" + n + "/ with /" + sn + "/")
-            adoc = Artist(artist_id=artist["id"], name=n, sort_name=sn)
-            db.session.add(adoc)
-            db.session.commit()
-            db.session.refresh(adoc)
-            logger.info("Added artist " + str(adoc))
+        adoc = get_or_add_artist(artist["id"], artist["name"])
         artists.append(adoc)
     for genre in info.get("genres") or []:
         gdoc = db.session.query(Genre).filter_by(name=genre).first()

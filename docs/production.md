@@ -214,6 +214,28 @@ stopped reading, is dropped; it can't be got back except from a backup. Drafts
 made before pictures were stored showed none from then on, and there were none
 with any when this was written.
 
+## Artists of sold Units
+
+The `unit_artist` table comes with a migration, which the container runs when
+it starts. Units get their Artists from their Release from then on, but a Unit
+sold earlier has lost its Release, so fill those in once, after the deploy:
+
+```bash
+docker/live-flask.sh backfill-unit-artists
+docker/live-flask.sh backfill-unit-artists --apply
+```
+
+The first only shows what it would do. For each Unit with no Artists it uses,
+in order: its own Release, if it still has one; the release in its Discogs
+Master (`r123`), read from Discogs; the master, read from Discogs; or, last,
+the part of its name before " - ", matched against the Artists fbc already
+has. Discogs is asked once for each release or master, not each Unit, with
+`--pause` seconds (1 by default) between calls, and it waits a minute and
+tries again after a "slow down". Artists Discogs names that fbc doesn't have
+are added. It ends by saying how many Units it filed and how many it could
+not. In Dev Mode Discogs is refused, so only the Release and the name can be
+used. It is safe to run again: it skips Units that have Artists.
+
 ## Archiving
 
 The archive column comes with a migration, which the container runs when it

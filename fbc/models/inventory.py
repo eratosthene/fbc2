@@ -11,10 +11,28 @@ from sqlalchemy import (
     Float,
     Boolean,
     Date,
+    Table,
     false,
 )
 from sqlalchemy.orm import relationship
 from fbc.core.formatting import fprice
+
+
+# Which Artists a Unit is by. Its rows are never removed when a Release is
+# forgotten, which is the point: see Unit.artists.
+unit_artist = Table(
+    "unit_artist",
+    Model.metadata,
+    Column(
+        "unit_id", Integer, ForeignKey("unit.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column(
+        "artist_id",
+        Integer,
+        ForeignKey("artist.artist_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+)
 
 
 class PurchaseLot(Model):
@@ -66,6 +84,16 @@ class Unit(Model):
         Integer, ForeignKey("discogs_release.release_id"), index=True
     )
     discogs_release = relationship("DiscogsRelease")
+    # The Artists of the Release the Unit was last linked to. They are kept
+    # when the Release is forgotten (a sale takes the copy out of the Discogs
+    # collection), so a sold Unit can still be found by Artist. See
+    # the end of fbc/models/discogs.py.
+    artists = relationship(
+        "Artist",
+        secondary=unit_artist,
+        order_by="Artist.name",
+        lazy="selectin",
+    )
     discogs_instance_id = Column(
         BigInteger,
         ForeignKey("discogs_instance.instance_id", ondelete="CASCADE"),
