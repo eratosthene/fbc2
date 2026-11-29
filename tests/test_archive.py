@@ -28,7 +28,7 @@ def client():
 
 
 def _unit(name, **kwargs):
-    unit = Unit(name=name, unit_type='12" LP', pressing="", grading="", **kwargs)
+    unit = Unit(name=name, unit_type='12" LP', pressing="", **kwargs)
     fbc.db.session.add(unit)
     return unit
 

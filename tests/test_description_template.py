@@ -52,14 +52,10 @@ def test_values_are_escaped():
     assert "&lt;script&gt;x&lt;/script&gt; &amp; more" in html
 
 
-def test_without_notes_the_old_description_is_used_as_it_was():
-    unit = _unit(record_grade="VG+", description="Cover looks great.")
-    assert describe.build_description(unit) == "<p>Cover looks great.</p>"
-
-
-def test_notes_win_over_the_old_description():
-    unit = _unit(record_note="Plays great.", description="Old text.")
-    assert "Old text." not in describe.build_description(unit)
+def test_without_notes_only_the_fixed_text_is_left():
+    html = describe.build_description(_unit(record_grade="VG+"))
+    assert "Cover looks great" not in html
+    assert template.CLOSING in html
 
 
 def test_a_unit_with_nothing_at_all_gives_only_the_footer():

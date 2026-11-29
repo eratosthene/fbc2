@@ -31,7 +31,6 @@ def _make_unit(sold=False, ebay_listing_id=None, name="Unit"):
         name=name,
         unit_type='12" LP',
         pressing="",
-        grading="",
         purchase_lot=lot,
         sold=sold,
         ebay_listing_id=ebay_listing_id,

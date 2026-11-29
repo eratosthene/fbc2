@@ -99,7 +99,7 @@ def add(*rows):
 
 
 def unit(name, **fields):
-    return Unit(name=name, unit_type='12" LP', pressing="", grading="", **fields)
+    return Unit(name=name, unit_type='12" LP', pressing="", **fields)
 
 
 # Kind 1: a method that formats a real column.

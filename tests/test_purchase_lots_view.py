@@ -40,7 +40,6 @@ def _add_lot(i, price=100.0):
                 name=f"{name}{i}",
                 unit_type='12" LP',
                 pressing="",
-                grading="",
                 purchase_lot=lot,
                 retail_price=25.0,
                 sold=sold,

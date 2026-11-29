@@ -40,7 +40,6 @@ def _unit(lot, box=None, sold=False, sales_receipt=None, name="Unit"):
         name=name,
         unit_type='12" LP',
         pressing="",
-        grading="",
         purchase_lot=lot,
         storage_box=box,
         sold=sold,

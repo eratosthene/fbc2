@@ -34,7 +34,6 @@ def _sale(lot, gross, net, day, sold=True, order=None):
         name="U",
         unit_type='12" LP',
         pressing="",
-        grading="",
         purchase_lot=lot,
         sold=sold,
         sales_receipt=receipt,
@@ -145,7 +144,6 @@ def test_all_time_cash_profit_agrees_with_the_home_page(app):
             name="S",
             unit_type='12" LP',
             pressing="",
-            grading="",
             purchase_lot=lot2,
             sold=False,
         )
@@ -252,7 +250,6 @@ def _unit(lot, sold=False, receipt=None, retail=None):
         name="U",
         unit_type='12" LP',
         pressing="",
-        grading="",
         purchase_lot=lot,
         sold=sold,
         sales_receipt=receipt,

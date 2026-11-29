@@ -43,7 +43,7 @@ def _order(order_id, **fields):
 def _unit(name="Unit", **fields):
     fields.setdefault("sold", False)
     fields.setdefault("retail_price", 10.0)
-    unit = Unit(name=name, unit_type='12" LP', pressing="", grading="", **fields)
+    unit = Unit(name=name, unit_type='12" LP', pressing="", **fields)
     db.session.add(unit)
     db.session.commit()
     return unit
