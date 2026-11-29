@@ -381,3 +381,23 @@ def test_backfill_leaves_units_that_have_artists_alone(app, monkeypatch):
 
     assert counts["units"] == 0 and fake.calls == []
     assert discogs_client  # the module the fake replaces
+
+
+def test_backfill_files_an_artist_once_when_discogs_names_it_twice(app, monkeypatch):
+    FakeDiscogs(
+        masters={
+            77: {
+                "artists": [
+                    {"id": 1, "name": "Entremont"},
+                    {"id": 2, "name": "Ormandy"},
+                    {"id": 1, "name": "Entremont"},
+                ]
+            }
+        }
+    ).install(monkeypatch)
+    unit = _sold("Concerto", master="77")
+    db.session.commit()
+
+    unit_artists.backfill(apply=True, echo=lambda m: None)
+
+    assert _names(unit) == ["Entremont", "Ormandy"]
