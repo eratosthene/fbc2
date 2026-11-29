@@ -236,6 +236,15 @@ are added. It ends by saying how many Units it filed and how many it could
 not. In Dev Mode Discogs is refused, so only the Release and the name can be
 used. It is safe to run again: it skips Units that have Artists.
 
+## Dropping the old Unit Grading and Description
+
+A migration drops the `grading` and `description` columns of `unit`, which the
+container runs when it starts. **It drops data**, and the columns can't be got
+back except from a backup. Take a backup of the database first. Then, just
+before deploying, run `flask split-descriptions` one last time from the
+previous release, without `--apply`, and read what it lists: anything in a
+description that isn't in a note is lost. This release removes that command.
+
 ## Archiving
 
 The archive column comes with a migration, which the container runs when it

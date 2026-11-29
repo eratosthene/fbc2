@@ -251,10 +251,9 @@ collection's custom fields per account, so `COLLECTION_FIELD_IDS` in
 `DISCOGS_SETTINGS` in `config.py` says which are yours; the defaults are 1, 2
 and 4. They are the `field_id`s in a synced release's Notes.
 
-The old Grading field (like `VG+/VG`) is no longer shown or used. Its values
-were copied into Record Grade and Sleeve Grade when fbc was updated. The old
-Description is still there. List on Discogs uses it as the Comments only for a
-Unit with no notes or Extras yet.
+A Unit used to have one Grading field (like `VG+/VG`) and one free-text
+Description. Both are gone: their text was split into the grades, notes and
+Extras above before they were dropped.
 
 #### The eBay Draft's description
 
@@ -293,31 +292,8 @@ template away. Only new eBay Drafts use it; Drafts you've made keep their text.
 eBay doesn't allow scripts, forms, or links to other sites except images and
 videos, so stick to plain tags.
 
-A Unit with no notes and no Extras yet keeps what it did before: its old
-Description, alone. So fill in the notes (see below for splitting the old
-Descriptions) to get the new layout.
-
-#### Splitting the old descriptions
-
-A Unit's old Description is one run of sentences. Run this once to split each
-into its notes:
-
-```bash
-flask --app fbc split-descriptions
-flask --app fbc split-descriptions --apply
-```
-
-It reads your usual order. A sentence that starts with Cover, Sleeve, Jacket
-or Gatefold starts the Sleeve Note; one that mentions a dust jacket (or inner
-sleeve) starts the Dust Jacket Note; one that starts with Disc, Record or Vinyl
-starts the Record Note; and one that starts with Includes starts the Extras. A
-sentence that names none of them ("Back shows some ringwear.") goes on with the
-part before it. It drops the "Ultrasonically cleaned." sentence, since that will
-be fixed text. It never guesses past that: a Unit whose first sentence names no
-part (a typo, say) is left alone and listed with its text, so you can fix it by
-hand. Without `--apply` it only says what it would
-do. It is safe to run again: a Unit that has any note is skipped. The
-Description itself is kept.
+A Unit with no notes and no Extras gets a description with its grades and
+fixed text only.
 
 ### Archiving
 
@@ -578,8 +554,7 @@ eBay. Nothing is posted until you press the button, and posting makes a
      Sleeve, Dust jacket and Record, like `Sleeve (VG+): Light ring wear.`,
      then the Extras, then "All records are ultrasonically cleaned." Anything
      the Unit doesn't have is left out. Tags, links and forum codes in a note
-     are removed. A Unit with no notes or Extras yet starts with its old
-     Description. Edit the text in the form if you like. fbc keeps it short,
+     are removed. Edit the text in the form if you like. fbc keeps it short,
      as I couldn't confirm Discogs's limit on a comment. Nothing from Discogs
      goes in it.
    - **Allow offers** starts ticked. Set `'ALLOW_OFFERS': False` in

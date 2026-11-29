@@ -356,17 +356,10 @@ def build_description(unit):
     """
     The eBay description, from the owner's template (fbc/ebay/template.py)
     filled in with the Unit's grades, notes and details. Only what fbc holds
-    about the Unit goes in it; nothing from Discogs. A Unit with no notes or
-    extras yet keeps its old Description, as it was, so listings made before
-    the notes were filled in are unchanged.
+    about the Unit goes in it; nothing from Discogs.
     """
     from fbc.ebay import template
 
-    if not any(
-        [unit.record_note, unit.sleeve_note, unit.dust_jacket_note, unit.extras]
-    ):
-        if unit.description:
-            return "<p>" + unit.description + "</p>"
     return template.render(template.current(), unit)
 
 

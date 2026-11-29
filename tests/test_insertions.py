@@ -1024,7 +1024,7 @@ def test_an_ordinary_ending_leaves_parked_at_null(app):
 def test_the_home_page_says_how_much_room_is_left_and_the_units_waiting(app):
     SyncRecord.record_finished(SyncRecord.LISTINGS_SYNC, localtime.utcnow())
     _listing("1", start=localtime.utcnow())
-    unit = Unit(name="U", unit_type='12" LP', pressing="", grading="")
+    unit = Unit(name="U", unit_type='12" LP', pressing="")
     unit.sold, unit.retail_price = False, 10.0
     db.session.add(unit)
     db.session.commit()

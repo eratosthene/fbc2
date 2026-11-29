@@ -80,7 +80,7 @@ def _unit(**kw):
 
 def _plain_unit(**kw):
     """Another Unit, with no release: _carnaval can only be made once."""
-    unit = Unit(name="Other", unit_type='12" LP', pressing="", grading="", **kw)
+    unit = Unit(name="Other", unit_type='12" LP', pressing="", **kw)
     db.session.add(unit)
     db.session.commit()
     return unit

@@ -138,14 +138,8 @@ def build_comments(unit):
     """
     The Comments for `unit`, in plain text, a line each for the sleeve, dust
     jacket and record, then Extras, then the closing line the eBay description
-    ends with. Only the Unit's own facts, nothing from Discogs. A Unit with no
-    notes or Extras yet keeps its old Description, as the eBay description
-    does. The text is short, since Discogs's limit on a comment isn't known.
+    ends with. Only the Unit's own facts, nothing from Discogs. The text is short, since Discogs's limit on a comment isn't known.
     """
-    if not any(
-        [unit.record_note, unit.sleeve_note, unit.dust_jacket_note, unit.extras]
-    ):
-        return plain(unit.description)
     lines = [
         _comment_line("Sleeve", unit.sleeve_grade, unit.sleeve_note),
         _comment_line("Dust jacket", unit.dust_jacket_grade, unit.dust_jacket_note),

@@ -67,7 +67,7 @@ def _carnaval(**unit_kwargs):
         sleeve_grade="VG+",
         pressing="US Original",
         matrix="MCA-2395-MD3 MASTERDISK RL",
-        description="Cover looks great, very little wear.",
+        record_note="Cover looks great, very little wear.",
         retail_price=5.0,
         sold=False,
     )
@@ -257,7 +257,7 @@ def test_new_draft_is_filled_in_from_the_unit(app):
     assert draft.title.startswith("Spyro Gyra - Carnaval 1980")
     assert draft.price == 5.0
     assert draft.best_offer is True
-    assert draft.description == "<p>Cover looks great, very little wear.</p>"
+    assert "Cover looks great, very little wear." in draft.description
     assert "Artist: Spyro Gyra" in draft.item_specifics
     assert draft.status == "draft"
 

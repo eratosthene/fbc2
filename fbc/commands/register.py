@@ -13,7 +13,6 @@ def register(app):
         data.backfill_earnings,
         data.backfill_credits,
         data.backfill_unit_artists,
-        data.split_descriptions,
         data.archive,
         data.sort_other_items,
         data.park_ended_listings,

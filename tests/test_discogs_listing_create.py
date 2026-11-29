@@ -45,7 +45,6 @@ def _unit(**kwargs):
     unit = _carnaval(
         storage_box=StorageBox(name="Box 4"),
         discogs_instance=DiscogsInstance(instance_id=99),
-        description="Light ring wear",
         **kwargs,
     )
     return unit
@@ -109,7 +108,11 @@ def test_form_starts_filled_in_from_the_unit(app):
         "condition": "Very Good Plus (VG+)",
         "sleeve_condition": "Very Good Plus (VG+)",
         "price": "5.00",
-        "comments": "Light ring wear",
+        "comments": (
+            "Sleeve (VG+)\n"
+            "Record (VG+): Cover looks great, very little wear.\n"
+            "All records are ultrasonically cleaned."
+        ),
         "allow_offers": True,
         "weight": 454,  # a 12" record's 16 oz, in grams
         "external_id": f"fbc-{unit.id}",
@@ -117,17 +120,10 @@ def test_form_starts_filled_in_from_the_unit(app):
     }
 
 
-def test_comments_come_from_the_description_not_the_notes(app):
-    unit = _unit(notes="Bought at the Smith estate sale")
+def test_comments_come_from_the_grades_and_notes_not_the_private_notes(app):
+    unit = _unit(notes="Bought at the Smith estate sale", extras="Obi included.")
 
-    assert discogs_listing.defaults(unit)["comments"] == "Light ring wear"
-
-
-def test_a_unit_without_a_description_starts_with_no_comments(app):
-    unit = _unit(notes="Private note")
-    unit.description = None
-
-    assert discogs_listing.defaults(unit)["comments"] == ""
+    assert "Smith" not in discogs_listing.defaults(unit)["comments"]
 
 
 def test_comments_are_built_from_the_grades_and_notes(app):
@@ -184,10 +180,12 @@ def test_comments_are_plain_text_with_no_markup_or_links(app):
         assert bad not in comments
 
 
-def test_a_unit_with_no_notes_keeps_its_description_as_comments(app):
+def test_a_unit_with_no_notes_has_only_the_closing_line_as_comments(app):
     unit = _unit(record_grade="VG+", sleeve_grade="VG+")
 
-    assert discogs_listing.defaults(unit)["comments"] == "Light ring wear"
+    assert discogs_listing.defaults(unit)["comments"].splitlines()[-1] == (
+        "All records are ultrasonically cleaned."
+    )
 
 
 def test_the_closing_line_is_the_ebay_templates(app):
@@ -220,7 +218,7 @@ def test_the_form_page_shows_the_starting_values(client, fake):
 
     assert f"fbc-{unit.id}" in html
     assert 'value="5.00"' in html and 'value="454"' in html
-    assert "Light ring wear" in html and "Box 4" in html
+    assert "Cover looks great" in html and "Box 4" in html
     assert "<option selected>Very Good Plus (VG+)</option>" in html
     assert (
         fake.account.calls_to("create_listing") == []

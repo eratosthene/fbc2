@@ -8,7 +8,6 @@ COMMANDS = {
     "backfill-earnings",
     "backfill-credits",
     "backfill-unit-artists",
-    "split-descriptions",
     "archive",
     "sort-other-items",
     "park-ended-listings",

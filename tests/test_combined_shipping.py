@@ -45,7 +45,6 @@ def _listing(item_id, price, units=1, lot=None):
                 name="Record " + item_id + ("" if units == 1 else " #" + str(n)),
                 unit_type='12" LP',
                 pressing="",
-                grading="",
                 ebay_listing=found,
                 purchase_lot=lot,
             )

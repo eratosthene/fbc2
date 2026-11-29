@@ -79,7 +79,6 @@ class Unit(Model):
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(200), nullable=False, index=True)
     unit_type = Column(String(30))
-    description = Column(String(300))
     discogs_release_id = Column(
         Integer, ForeignKey("discogs_release.release_id"), index=True
     )
@@ -109,9 +108,6 @@ class Unit(Model):
     purchase_lot = relationship("PurchaseLot")
     storage_box_id = Column(Integer, ForeignKey("storage_box.id"), index=True)
     storage_box = relationship("StorageBox")
-    # The old combined grade ("VG+/VG+"). Nothing writes or reads it any more:
-    # the grades below replace it, and a later change drops the column.
-    grading = Column(String(20))
     record_grade = Column(String(20))
     record_note = Column(String(300))
     sleeve_grade = Column(String(20))

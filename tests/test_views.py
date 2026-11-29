@@ -125,9 +125,7 @@ def client():
 
 def _units(**units):
     for name, fields in units.items():
-        fbc.db.session.add(
-            Unit(name=name, unit_type='12" LP', pressing="", grading="", **fields)
-        )
+        fbc.db.session.add(Unit(name=name, unit_type='12" LP', pressing="", **fields))
     fbc.db.session.commit()
 
 

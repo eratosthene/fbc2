@@ -247,13 +247,13 @@ def fake_unit(release=None, size="mix"):
 
     if release:
         notes = {n["field_id"]: n["value"] for n in json.loads(release.notes)}
-        grading = dict(GRADES)[notes[1]] + "/" + dict(GRADES)[notes[2]]
+        record_grade, sleeve_grade = dict(GRADES)[notes[1]], dict(GRADES)[notes[2]]
         descriptions = json.loads(release.formats)[0]["descriptions"]
         size = next((s for s, (d, _) in SIZES.items() if d == descriptions), '12"')
         name = str(release)
     else:
         size = pick_size(size)
-        grading = random.choice(GRADES[1:4])[1]
+        record_grade, sleeve_grade = random.choice(GRADES[1:4])[1], None
         name = phrase() + " (fake) - " + phrase()
     unit = Unit(
         name=name,
@@ -261,7 +261,8 @@ def fake_unit(release=None, size="mix"):
         discogs_release=release,
         discogs_instance=release.discogs_instances[0] if release else None,
         discogs_master=release.discogs_master_key() if release else "",
-        grading=grading,
+        record_grade=record_grade,
+        sleeve_grade=sleeve_grade,
         pressing="",
         matrix="",
         notes=FAKE_NOTE,
@@ -279,7 +280,7 @@ def fake_listing(unit=None):
 
     item_id = listing_id(next_number(EbayListing.item_id, FAKE_LISTING_PREFIX))
     if unit:
-        title = (unit.name[:70] + " " + unit.grading).strip()
+        title = (unit.name[:70] + " " + unit.grading_text()).strip()
         price = unit.retail_price
     else:
         title = phrase() + " (fake) - " + phrase() + " LP"

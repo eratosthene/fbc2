@@ -28,9 +28,7 @@ def info_logs(caplog):
 
 def _unit():
     lot = PurchaseLot(name="Lot", date=datetime.date(2024, 1, 1), price=10.0)
-    unit = Unit(
-        name="Unit", unit_type='12" LP', pressing="", grading="", purchase_lot=lot
-    )
+    unit = Unit(name="Unit", unit_type='12" LP', pressing="", purchase_lot=lot)
     db.session.add_all([lot, unit])
     db.session.commit()
     return unit

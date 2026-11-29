@@ -6,7 +6,7 @@ from fbc.models.inventory import Unit
 
 
 def _unit():
-    unit = Unit(name="Some Unit", unit_type='12" LP', pressing="", grading="")
+    unit = Unit(name="Some Unit", unit_type='12" LP', pressing="")
     fbc.db.session.add(unit)
     fbc.db.session.commit()
     return unit

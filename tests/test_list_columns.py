@@ -45,9 +45,7 @@ def test_unit_list_cells_carry_their_column_name(client):
     db.session.add_all(
         [
             lot,
-            Unit(
-                name="U", unit_type='12" LP', pressing="", grading="", purchase_lot=lot
-            ),
+            Unit(name="U", unit_type='12" LP', pressing="", purchase_lot=lot),
         ]
     )
     db.session.commit()
@@ -72,7 +70,6 @@ def test_discogs_listings_widget_cells_carry_their_column_name(client):
         name="U",
         unit_type='12" LP',
         pressing="",
-        grading="",
         purchase_lot=PurchaseLot(name="L", date=datetime.date(2024, 1, 1), price=1.0),
     )
     db.session.add(unit)
