@@ -270,6 +270,8 @@ class DiscogsRelease(Model):
             "discogs_instance": instance_id,
             "discogs_master": discogs_master,
         }
+        if self.artists:
+            params["artists"] = [a.artist_id for a in self.artists]
         avg_price = Unit.average_sold_price(discogs_master)
         if avg_price is not None:
             params["retail_price"] = f"{avg_price:.2f}"
