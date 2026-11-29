@@ -33,7 +33,7 @@ Some columns sort by something other than what they show:
   the lot its first Unit is in. A Storage Box, a Discogs Folder, a Supply and
   a Unit sort by name.
 - Artists, Genres and Styles list several names, so they sort by the first one
-  alphabetically. An Artist counts as its sort name when it has one, as the
+  alphabetically (a Unit's Artists too). An Artist counts as its sort name when it has one, as the
   list shows it. On the Units Rebox list, Genres and Styles are the Release's.
 - A price or amount sorts as a number, so $9.00 comes before $10.00. An
   Expense's Category and a Supply Use's For sort by the stored name, not the
@@ -731,10 +731,18 @@ No only those without. It adds to the list's own filters, so on Units to Draft
 (Discogs) it narrows that list to the Units that are ready to draft.
 
 **Finding Units by artist.** Every Units list, including the Units to Draft and
-Rebox lists, has a **Discogs Artist** filter in its Search. Pick an artist from
-the dropdown to see only the Units whose Discogs Release has that artist; a
-release with several artists shows under each of them. A Unit with no Discogs
-Release is never matched, so it drops out of the list while the filter is set.
+Rebox lists, has an **Artist** filter in its Search, just under Name. Pick an
+artist from the dropdown to see only the Units by that artist, sold or not;
+"Various" and every other Discogs Artist is in the list. **No Artist** shows
+the Units that have none. A Unit with several artists shows under each of them.
+
+A Unit's Artists are copied from its Discogs Release when it is linked to one
+(Add Unit, Identify Record, Sync Discogs), and follow the Release if its
+Artists change or the Unit is linked to another Release. They are kept when a
+sale takes the Release away, which is why a sold Unit can still be found. The
+Units list has an **Artist** column after Name; it sorts by the first artist
+alphabetically. Units sold before this existed get theirs from the
+`backfill-unit-artists` command (see [production.md](production.md)).
 
 **Taking them to Discogs.** fbc can't send pictures to Discogs, because its API
 has no photo upload, so they go in by hand, on the Discogs listing: Edit Details,

@@ -71,38 +71,41 @@ class FilterHasPictures(BaseFilter):
         return query.filter(~has if str(value).lower() in ("n", "no", "false") else has)
 
 
+NO_ARTIST = "none"
+
+
 def _artist_choices():
-    """Every Artist, by sort name, for the Artist dropdown (read per request)."""
+    """No Artist, then every Artist by sort name, for the Artist dropdown."""
     from fbc import db
     from fbc.models.discogs import Artist
 
     rows = db.session.query(Artist.artist_id, Artist.name, Artist.sort_name).all()
     rows.sort(key=lambda r: (r.sort_name or r.name or "").lower())
-    return [(str(r.artist_id), r.sort_name or r.name) for r in rows]
+    return [(NO_ARTIST, "No Artist")] + [
+        (str(r.artist_id), r.sort_name or r.name) for r in rows
+    ]
 
 
-class FilterDiscogsArtist(BaseFilter):
-    """Units whose Discogs Release has the chosen Artist.
+class FilterUnitArtist(BaseFilter):
+    """Units by the Artists they keep (Unit.artists), sold or not.
 
-    A Unit with no Release never matches. A Release can have several Artists;
-    any one of them picks it.
+    A Unit can have several Artists; any one of them picks it. "No Artist"
+    finds the Units that have none.
     """
 
-    name = "Discogs Artist"
-    arg_name = "discogs_artist"
+    name = "Artist"
+    arg_name = "artist"
 
     def apply(self, query, value):
-        from fbc.models.discogs import Artist, DiscogsRelease
+        from fbc.models.discogs import Artist
 
         if isinstance(value, (list, tuple)):
             value = value[0] if value else ""
+        if value == NO_ARTIST:
+            return query.filter(~Unit.artists.any())
         if not str(value).isdigit():
             return query
-        return query.filter(
-            Unit.discogs_release.has(
-                DiscogsRelease.artists.any(Artist.artist_id == int(value))
-            )
-        )
+        return query.filter(Unit.artists.any(Artist.artist_id == int(value)))
 
 
 class UnitInterface(SQLAInterface):
@@ -125,6 +128,7 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
     datamodel = UnitInterface(Unit)
     list_columns = [
         "name",
+        "artists",
         "unit_type",
         "record_grade",
         "sleeve_grade",
@@ -142,16 +146,22 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
         "link_column": "Links",
         "picture_count": "Pictures",
         "has_pictures": "Has Pictures",
-        "discogs_artist": "Discogs Artist",
+        "artist": "Artist",
+        "artists": "Artist",
     }
     # A Purchase Lot sorts by its date, a Storage Box by its name.
-    sort_by = {"purchase_lot": "purchase_lot.date", "storage_box": "storage_box.name"}
+    # Artists list several names, so they sort by the first one alphabetically.
+    sort_by = {
+        "purchase_lot": "purchase_lot.date",
+        "storage_box": "storage_box.name",
+        "artists": "first_artist",
+    }
     search_form_extra_fields = {
         "has_pictures": SelectField(
             "Has Pictures", choices=[("y", "Yes"), ("n", "No")]
         ),
-        "discogs_artist": SelectField(
-            "Discogs Artist", choices=_artist_choices, widget=Select2Widget()
+        "artist": SelectField(
+            "Artist", choices=_artist_choices, widget=Select2Widget()
         ),
     }
     # Every column the page showed before it had a list of its own, plus the
@@ -186,6 +196,7 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
     ]
     search_columns = [
         "name",
+        "artist",
         "unit_type",
         "description",
         "discogs_release",
@@ -207,7 +218,6 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
         "sold",
         "archived",
         "has_pictures",
-        "discogs_artist",
     ]
     edit_columns = [
         "name",
@@ -270,7 +280,7 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
         # Not a column, so Flask-AppBuilder made no filters for it.
         for table in (self._filters._search_filters, self._filters._all_filters):
             table["has_pictures"] = [FilterHasPictures("id", self.datamodel)]
-            table["discogs_artist"] = [FilterDiscogsArtist("id", self.datamodel)]
+            table["artist"] = [FilterUnitArtist("id", self.datamodel)]
         self.add_columns = self.add_columns + ["supplies_used"]
 
     def _init_forms(self):

@@ -17,12 +17,13 @@ from sqlalchemy import (
     false,
 )
 from sqlalchemy import func, select
-from sqlalchemy.orm import relationship
+from sqlalchemy import event, inspect as sa_inspect
+from sqlalchemy.orm import Session, relationship
 import re
 import json
 
 from fbc.core import localtime
-from fbc.models.inventory import PurchaseLot, Unit
+from fbc.models.inventory import PurchaseLot, Unit, unit_artist
 from fbc.discogs.naming import collection_field_ids, pressing_for, unit_name
 
 logger = logging.getLogger()
@@ -580,12 +581,14 @@ class DiscogsOrderItem(Model):
 # take them for fields. The first name alphabetically stands for a list of
 # several. An Artist is judged by the name the list shows: the sort name when
 # there is one.
-def _first_of(name, target_id, link, link_key, owner, release_id):
+def _first_of(
+    name, target_id, link, link_key, owner, release_id, owner_key="release_id"
+):
     """The first `name` alphabetically of what `link` ties to a release."""
     return (
         select(func.min(name))
         .where(target_id == link.c[link_key])
-        .where(link.c.release_id == release_id)
+        .where(link.c[owner_key] == release_id)
         .correlate(owner)
         .scalar_subquery()
     )
@@ -619,6 +622,18 @@ for _owner, _release_id, _prefix in (
         _first_of(Style.name, Style.id, _styles, "style_id", _owner, _release_id),
     )
 
+# The Units list's Artist column sorts on the Unit's own Artists, which a sold
+# Unit keeps (the Release's, above, are gone with the Release).
+Unit.first_artist = _first_of(
+    _artist_name,
+    Artist.artist_id,
+    unit_artist,
+    "artist_id",
+    Unit,
+    Unit.id,
+    owner_key="unit_id",
+)
+
 # The date of the Purchase Lot of the release's first Unit, as the Purchase Lot
 # column shows it.
 DiscogsRelease.purchase_lot_date = (
@@ -635,3 +650,33 @@ DiscogsRelease.purchase_lot_date = (
     .correlate(DiscogsRelease)
     .scalar_subquery()
 )
+
+
+# A Unit's Artists follow its Release: they are copied when the Unit is linked
+# to a Release, and again when that Release's Artists change. Nothing copies
+# them back when a Release is forgotten, so a sold Unit keeps its Artists.
+# Done as the session flushes, so every way of linking a Unit (the forms,
+# Identify, the syncs) is covered without each one remembering to.
+@event.listens_for(Session, "before_flush")
+def _follow_release_artists(session, flush_context, instances):
+    def changed(obj, *names):
+        state = sa_inspect(obj)
+        return any(state.attrs[n].history.has_changes() for n in names)
+
+    for obj in list(session.new) + list(session.dirty):
+        if isinstance(obj, Unit) and changed(
+            obj, "discogs_release_id", "discogs_release"
+        ):
+            if changed(obj, "discogs_release"):
+                release = obj.discogs_release
+            else:
+                release = None
+                if obj.discogs_release_id:
+                    release = session.get(DiscogsRelease, obj.discogs_release_id)
+            if release is not None:
+                obj.artists = list(release.artists)
+        elif isinstance(obj, DiscogsRelease) and changed(obj, "artists"):
+            for unit in session.query(Unit).filter_by(
+                discogs_release_id=obj.release_id
+            ):
+                unit.artists = list(obj.artists)

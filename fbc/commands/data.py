@@ -121,6 +121,47 @@ def backfill_credits(apply, overwrite, limit):
         click.echo("This was a dry run. Add --apply to fetch them.")
 
 
+@click.command("backfill-unit-artists")
+@click.option("--apply", is_flag=True, help="Save the Artists; without it, only show.")
+@click.option(
+    "--pause",
+    type=float,
+    default=1.0,
+    show_default=True,
+    help="Seconds to wait between calls to Discogs.",
+)
+@with_appcontext
+def backfill_unit_artists(apply, pause):
+    """Give Units that are already sold their Artists."""
+    from fbc.core import devmode
+    from fbc.discogs.unit_artists import backfill
+
+    counts = backfill(apply=apply, pause=pause, echo=click.echo)
+    click.echo(
+        ("Filed " if apply else "Would file ")
+        + str(counts["filed"])
+        + " of "
+        + str(counts["units"])
+        + " Units without Artists ("
+        + str(counts["release"])
+        + " from their Release, "
+        + str(counts["discogs"])
+        + " from Discogs, "
+        + str(counts["name"])
+        + " from their name). Could not file "
+        + str(counts["unfiled"])
+        + ". Discogs was asked "
+        + str(counts["reads"])
+        + " times."
+    )
+    if devmode.on():
+        click.echo(
+            "Dev Mode is on: Discogs was not asked, so run it live for the rest."
+        )
+    if not apply:
+        click.echo("This was a dry run. Add --apply to save the Artists.")
+
+
 @click.command("split-descriptions")
 @click.option("--apply", is_flag=True, help="Save the notes; without it, only show.")
 @with_appcontext
