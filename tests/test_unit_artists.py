@@ -387,3 +387,23 @@ def test_search_shows_the_artist_filter_that_is_set(client, stock):
     html = client.get("/unitmodelview/list/?_flt_0_artist=2").get_data(as_text=True)
     assert '["artist", "Artist", ["2"]]' in html
     assert '["id", "Matches id", ["2"]]' not in html
+
+
+def test_backfill_files_an_artist_once_when_discogs_names_it_twice(app, monkeypatch):
+    FakeDiscogs(
+        masters={
+            77: {
+                "artists": [
+                    {"id": 1, "name": "Entremont"},
+                    {"id": 2, "name": "Ormandy"},
+                    {"id": 1, "name": "Entremont"},
+                ]
+            }
+        }
+    ).install(monkeypatch)
+    unit = _sold("Concerto", master="77")
+    db.session.commit()
+
+    unit_artists.backfill(apply=True, echo=lambda m: None)
+
+    assert _names(unit) == ["Entremont", "Ormandy"]

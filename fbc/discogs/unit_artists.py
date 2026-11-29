@@ -47,11 +47,12 @@ def _read(kind, number, pause, echo):
             echo("Couldn't read %s %s: %s" % (kind, number, e))
             return None
         time.sleep(pause)
-        return [
-            a
-            for a in (body or {}).get("artists") or []
-            if a.get("id") and a.get("name")
-        ]
+        # Discogs can name an artist twice on one record; a Unit has each once.
+        unique = {}
+        for a in (body or {}).get("artists") or []:
+            if a.get("id") and a.get("name"):
+                unique.setdefault(a["id"], a)
+        return list(unique.values())
     return None
 
 
