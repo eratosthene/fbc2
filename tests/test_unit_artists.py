@@ -407,3 +407,26 @@ def test_backfill_files_an_artist_once_when_discogs_names_it_twice(app, monkeypa
     unit_artists.backfill(apply=True, echo=lambda m: None)
 
     assert _names(unit) == ["Entremont", "Ormandy"]
+
+
+def test_a_release_that_lists_an_artist_twice_gives_the_unit_it_once(app):
+    abba = _artist(1, "ABBA")
+    release = _release(10, abba, abba)
+    unit = _unit("LP", release)
+    db.session.commit()
+    assert _names(unit) == ["ABBA"]
+    release.artists = [abba, abba]
+    db.session.commit()
+    assert _names(unit) == ["ABBA"]
+
+
+def test_backfill_files_an_artist_once_when_the_release_lists_it_twice(app):
+    abba = _artist(1, "ABBA")
+    unit = _sold("U", release=_release(10, abba, abba))
+    db.session.commit()
+    unit.artists = []
+    db.session.commit()
+
+    unit_artists.backfill(apply=True, echo=lambda m: None)
+
+    assert _names(unit) == ["ABBA"]
