@@ -76,6 +76,8 @@ def unit_add_params(
         "discogs_release": release.release_id,
         "discogs_master": master,
     }
+    if release.artists:
+        params["artists"] = [a.artist_id for a in release.artists]
     if instance_id:
         params["discogs_instance"] = instance_id
     # The grades to start with: record_grade, sleeve_grade, dust_jacket_grade.

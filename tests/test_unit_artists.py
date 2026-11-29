@@ -430,3 +430,24 @@ def test_backfill_files_an_artist_once_when_the_release_lists_it_twice(app):
     unit_artists.backfill(apply=True, echo=lambda m: None)
 
     assert _names(unit) == ["ABBA"]
+
+
+def test_add_unit_from_a_release_starts_with_its_artists_selected(client):
+    from fbc.discogs import naming
+
+    abba, bee = _artist(1, "ABBA"), _artist(2, "Bee")
+    release = _release(10, abba, bee)
+    release.notes = "[]"
+    _artist(3, "Other")
+    db.session.commit()
+    from flask import url_for
+
+    for params in (
+        naming.unit_add_params(release),
+        {"artists": [1, 2], "discogs_release": 10},
+    ):
+        html = client.get(url_for("UnitModelView.add", **params)).get_data(as_text=True)
+        selected = re.findall(r'<option selected value="(\d+)">(\w+)', html)
+        assert {n for _, n in selected} >= {"ABBA", "Bee"}
+        assert "Other" not in {n for _, n in selected}
+    assert "artists" in release.unit_add(instance_id=1, markup=False)
