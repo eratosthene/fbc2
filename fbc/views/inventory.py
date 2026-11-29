@@ -277,10 +277,11 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
 
     def _init_properties(self):
         super()._init_properties()
-        # Not a column, so Flask-AppBuilder made no filters for it.
+        # Not a column, so Flask-AppBuilder made no filters for it. Each is
+        # made on its own name, which the Search panel shows an active filter by.
         for table in (self._filters._search_filters, self._filters._all_filters):
-            table["has_pictures"] = [FilterHasPictures("id", self.datamodel)]
-            table["artist"] = [FilterUnitArtist("id", self.datamodel)]
+            table["has_pictures"] = [FilterHasPictures("has_pictures", self.datamodel)]
+            table["artist"] = [FilterUnitArtist("artist", self.datamodel)]
         self.add_columns = self.add_columns + ["supplies_used"]
 
     def _init_forms(self):

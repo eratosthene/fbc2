@@ -381,3 +381,9 @@ def test_backfill_leaves_units_that_have_artists_alone(app, monkeypatch):
 
     assert counts["units"] == 0 and fake.calls == []
     assert discogs_client  # the module the fake replaces
+
+
+def test_search_shows_the_artist_filter_that_is_set(client, stock):
+    html = client.get("/unitmodelview/list/?_flt_0_artist=2").get_data(as_text=True)
+    assert '["artist", "Artist", ["2"]]' in html
+    assert '["id", "Matches id", ["2"]]' not in html

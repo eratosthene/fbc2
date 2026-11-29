@@ -92,3 +92,10 @@ def test_counts_in_one_query_for_a_page(app):
     units = Unit.query.all()
     Unit.prime_picture_counts(units)
     assert sorted(u._picture_count for u in units) == [0, 1, 2, 3]
+
+
+def test_search_shows_the_has_pictures_filter_that_is_set(app):
+    from auth import signed_in_client
+
+    html = signed_in_client(app).get("/unitmodelview/list/?_flt_0_has_pictures=y")
+    assert '["has_pictures", "Has Pictures", ["y"]]' in html.get_data(as_text=True)
