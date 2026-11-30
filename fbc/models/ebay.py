@@ -79,9 +79,6 @@ class EbayListing(Model):
     def fmt_price(self):
         return "$" + f"{self.price:.2f}"
 
-    def fmt_url(self):
-        return Markup('<a href="' + self.url + '">Listing</a>')
-
     def linked_unit(self):
         """The one unsold Unit this listing is for, or None (none, or several)."""
         from fbc import db
