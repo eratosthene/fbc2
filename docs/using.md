@@ -839,7 +839,9 @@ Pictures page, a Unit with a live eBay listing has **Revise pictures on
 eBay**. It first says how many pictures eBay shows now and how many the
 listing will have, then **Send the pictures to eBay** uploads any eBay doesn't
 have and sets the listing's pictures to the Unit's, in the same order. The
-title, price and description aren't touched. It refuses, saying why, for a
+title, price and description aren't touched. The same link is in the Links
+column of the eBay Listings list, next to the listing, its Unit and its
+Pictures; it isn't shown for an ended listing or a mystery box. It refuses, saying why, for a
 Unit that is sold, a listing that has ended or a mystery box, a Unit with no
 pictures, or when eBay won't allow the change. In Dev Mode nothing is sent.
 

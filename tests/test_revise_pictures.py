@@ -48,7 +48,9 @@ def ebay(monkeypatch):
 
 @pytest.fixture
 def unit(app):
-    db.session.add(EbayListing(item_id="55", title="Carnaval", url="https://x/55"))
+    db.session.add(
+        EbayListing(item_id="55", title="Carnaval", price=9.5, url="https://x/55")
+    )
     unit = Unit(name="Carnaval", ebay_listing_id="55")
     db.session.add(unit)
     db.session.commit()
@@ -169,3 +171,28 @@ def test_pictures_page_links_only_for_a_listed_unit(app, ebay, unit):
     assert url not in client.get("/unitpictures/show/%d" % unit.id).get_data(
         as_text=True
     )
+
+
+def test_the_listings_links_column_has_the_revise_link_for_a_live_listing(app, unit):
+    html = str(db.session.get(EbayListing, "55").link_column())
+    assert 'href="https://x/55"' in html
+    assert "/unitpictures/ebay/%d" % unit.id in html
+    assert "/unitpictures/show/%d" % unit.id in html
+    assert "/unit/show/%d" % unit.id in html.lower() or "Unit</a>" in html
+
+
+def test_the_links_column_leaves_out_revise_when_it_cant_be_done(app, unit):
+    listing = db.session.get(EbayListing, "55")
+    listing.ended = True
+    db.session.commit()
+    assert "/unitpictures/ebay/" not in str(listing.link_column())
+    assert "Pictures</a>" in str(listing.link_column())
+    unit.sold = True
+    db.session.commit()
+    assert str(listing.link_column()) == '<a href="https://x/55">eBay:Listing</a>'
+
+
+def test_the_listings_list_shows_the_links_column(app, unit):
+    page = signed_in_client(app).get("/ebaylistingmodelview/list/")
+    html = page.get_data(as_text=True)
+    assert "Links" in html and "/unitpictures/ebay/%d" % unit.id in html

@@ -334,11 +334,18 @@ class EbayListingModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelView
     base_order = ("start_time", "desc")
     list_widget = EbayListingListWidget
     formatters_columns = localtime.formatters("start_time")
-    list_columns = ["item_id", "title", "start_time", "ended", "fmt_price", "fmt_url"]
+    list_columns = [
+        "item_id",
+        "title",
+        "start_time",
+        "ended",
+        "fmt_price",
+        "link_column",
+    ]
     search_columns = ["item_id", "price", "title", "ended", "archived"]
     label_columns = {
         "fmt_price": "Price",
-        "fmt_url": "URL",
+        "link_column": "Links",
         "pick_from_box": "Mystery Box: Pick From Storage Box",
         "pick_count": "Mystery Box: Units Per Sale",
     }
