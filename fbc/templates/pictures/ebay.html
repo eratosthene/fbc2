@@ -1,0 +1,20 @@
+{% extends "appbuilder/base.html" %}
+{% block content %}
+<h3>Revise pictures on eBay: {{ unit.name }}</h3>
+<p><a href="{{ url_for('UnitPicturesView.show', pk=unit.id) }}">Back to the pictures</a></p>
+{% if plan.refusal %}
+<p class="text-danger">{{ plan.refusal }}</p>
+{% else %}
+<p>Listing <a href="{{ plan.listing.url }}">{{ plan.listing.item_id }}</a>{% if plan.listing.title %}: {{ plan.listing.title }}{% endif %}</p>
+{% for error in plan.errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
+<p>
+  {% if plan.now is not none %}eBay shows {{ plan.now }} picture{{ "" if plan.now == 1 else "s" }} now.{% endif %}
+  It will show {{ plan.after }}, the ones on the Pictures page, in that order.
+  The title, price and description stay as they are.
+  {% if plan.same %}<strong>eBay already has these pictures in this order.</strong>{% endif %}
+</p>
+<form method="post">
+  <button class="btn btn-primary">Send the pictures to eBay</button>
+</form>
+{% endif %}
+{% endblock %}

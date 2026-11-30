@@ -833,6 +833,16 @@ the address eBay gives each picture, but only for 30 days, because it isn't know
 how long eBay keeps a picture no listing uses; an older one is sent
 again, which is harmless.
 
+**Revising the pictures on a live listing.** Changing a Unit's pictures
+doesn't change a listing that is already on eBay (#274). On the Unit's
+Pictures page, a Unit with a live eBay listing has **Revise pictures on
+eBay**. It first says how many pictures eBay shows now and how many the
+listing will have, then **Send the pictures to eBay** uploads any eBay doesn't
+have and sets the listing's pictures to the Unit's, in the same order. The
+title, price and description aren't touched. It refuses, saying why, for a
+Unit that is sold, a listing that has ended or a mystery box, a Unit with no
+pictures, or when eBay won't allow the change. In Dev Mode nothing is sent.
+
 Each picture has Make main, Remove and Rotate left and Rotate right buttons.
 Rotate turns the stored files 90 degrees (each turn is saved again at high
 quality, so a picture turned many times loses a little), and the turned
