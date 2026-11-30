@@ -79,8 +79,48 @@ class EbayListing(Model):
     def fmt_price(self):
         return "$" + f"{self.price:.2f}"
 
-    def fmt_url(self):
-        return Markup('<a href="' + self.url + '">Listing</a>')
+    def linked_unit(self):
+        """The one unsold Unit this listing is for, or None (none, or several)."""
+        from fbc import db
+        from fbc.models.inventory import Unit
+
+        units = (
+            db.session.query(Unit)
+            .filter_by(ebay_listing_id=self.item_id)
+            .filter(Unit.sold.isnot(True))
+            .limit(2)
+            .all()
+        )
+        return units[0] if len(units) == 1 else None
+
+    def link_column(self):
+        """
+        The Links column of the eBay Listings list: the listing on eBay and,
+        for a listing with one unsold Unit, the Unit, its Pictures and, while
+        the listing is live, Revise pictures on eBay.
+        """
+        links = []
+        if self.url:
+            links.append(Markup('<a href="{}">eBay:Listing</a>').format(self.url))
+        unit = self.linked_unit()
+        if unit is not None:
+            links.append(
+                Markup('<a href="{}">Unit</a>').format(
+                    url_for("UnitModelView.show", pk=unit.id)
+                )
+            )
+            links.append(
+                Markup('<a href="{}">Pictures</a>').format(
+                    url_for("UnitPicturesView.show", pk=unit.id)
+                )
+            )
+            if not self.ended and not self.pick_from_box_id:
+                links.append(
+                    Markup(
+                        '<a href="{}">Revise&nbsp;pictures&nbsp;on&nbsp;eBay</a>'
+                    ).format(url_for("UnitPicturesView.ebay", pk=unit.id))
+                )
+        return Markup("<br/>").join(links)
 
     def is_mystery_box(self):
         return bool(self.pick_from_box_id and self.pick_count)

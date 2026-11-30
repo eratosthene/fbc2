@@ -3,6 +3,7 @@ import re
 from flask import abort, flash, redirect, request, send_file, url_for
 from flask_appbuilder import BaseView, expose, has_access
 
+from fbc.ebay import revise_pictures
 from fbc.pictures import store
 
 # The name a picture is shown under, which is its place: unit-123-1.jpg.
@@ -102,6 +103,31 @@ class UnitPicturesView(BaseView):
             return self._back(unit)
         db.session.commit()
         return self._back(unit)
+
+    @expose("/ebay/<int:pk>", methods=["GET", "POST"])
+    @has_access
+    def ebay(self, pk):
+        """
+        Revise pictures on eBay: GET says what would change, POST sends the
+        Unit's pictures, in order, to its live listing and nothing else.
+        """
+        unit = self._unit(pk)
+        if request.method == "POST":
+            done, messages = revise_pictures.revise(unit)
+            if done:
+                flash("Sent the pictures to the eBay listing.", "success")
+                for message in messages:
+                    flash(message, "warning")
+            else:
+                for message in messages:
+                    flash(message, "danger")
+            return self._back(unit)
+        return self.render_template(
+            "pictures/ebay.html",
+            title="Revise pictures on eBay",
+            unit=unit,
+            plan=revise_pictures.preview(unit),
+        )
 
     @expose("/file/<int:pk>/<filename>")
     @has_access

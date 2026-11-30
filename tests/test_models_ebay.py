@@ -14,15 +14,6 @@ def test_ebay_listing_fmt_price_formats_currency():
     assert listing.fmt_price() == "$19.99"
 
 
-def test_ebay_listing_fmt_url_renders_link():
-    listing = EbayListing(
-        item_id="123", title="A Record", price=19.99, url="https://ebay.com/x"
-    )
-    html = str(listing.fmt_url())
-    assert 'href="https://ebay.com/x"' in html
-    assert "Listing" in html
-
-
 def test_ebay_order_repr_includes_title_when_present():
     order = EbayOrder(
         order_id="111",

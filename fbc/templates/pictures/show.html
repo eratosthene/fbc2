@@ -9,6 +9,14 @@
 <p class="text-muted">These pictures belong to the Unit, and an eBay Draft sends eBay
 the same ones. {{ pictures|length }} of {{ max_pictures }}. The first is the main picture.</p>
 
+{% if unit.ebay_listing_id and not unit.sold %}
+<h4>On eBay</h4>
+<p>
+  <a class="btn btn-default" href="{{ url_for('UnitPicturesView.ebay', pk=unit.id) }}">Revise pictures on eBay</a>
+  Sends these pictures, in this order, to the live listing. Nothing else on it changes.
+</p>
+{% endif %}
+
 <h4>On Discogs</h4>
 <p>fbc can't send pictures to Discogs: its API has no photo upload. On the
 Discogs listing, press Add Photos in Edit Details, then either drag a picture

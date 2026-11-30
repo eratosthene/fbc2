@@ -101,17 +101,25 @@ def _current(picture, now):
 
 def ensure_uploaded(draft):
     """
-    Make sure eBay has every stored picture of the draft's Unit, uploading the
-    working copy of any that has no address yet (never sent, turned since, or
-    saved long ago) and saving the address it gets. An upload that worked is
-    kept even if a later one fails. Returns a summary; its errors say what
-    couldn't be sent, and eBay can't list the draft until there are none.
+    Make sure eBay has every stored picture of the draft's Unit; see
+    upload_missing.
+    """
+    return upload_missing(draft.stored_pictures())
+
+
+def upload_missing(stored):
+    """
+    Make sure eBay has every picture in `stored`, uploading the working copy
+    of any that has no address yet (never sent, turned since, or saved long
+    ago) and saving the address it gets. An upload that worked is kept even if
+    a later one fails. Returns a summary; its errors say what couldn't be
+    sent, and eBay can't use the pictures until there are none.
     """
     from fbc import db
 
     summary = api._empty_summary()
     now = localtime.utcnow()
-    todo = [p for p in draft.stored_pictures() if not _current(p, now)]
+    todo = [p for p in stored if not _current(p, now)]
     if todo and devmode.on():
         summary["errors"].append(devmode.message("uploading pictures to eBay"))
         return summary
