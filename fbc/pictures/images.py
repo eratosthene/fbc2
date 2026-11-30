@@ -12,6 +12,15 @@ logger = logging.getLogger()
 PICTURE_QUALITY = 95
 
 
+def _format(image):
+    """
+    The picture's format. An iPhone JPEG that carries extra images (depth or
+    gain map) is read by Pillow as MPO; its first image is an ordinary JPEG,
+    so it counts as one.
+    """
+    return "JPEG" if image.format == "MPO" else image.format
+
+
 def _save_picture(image, fmt):
     """Encode a Pillow image in its original format; returns a BytesIO."""
     import io
@@ -40,7 +49,7 @@ def upright_picture(fileobj):
 
     try:
         image = Image.open(fileobj)
-        fmt = image.format
+        fmt = _format(image)
         if (
             fmt not in ("JPEG", "PNG", "WEBP", "GIF")
             or image.getexif().get(274, 1) == 1
@@ -66,7 +75,7 @@ def rotate_picture(data, direction):
 
     try:
         image = Image.open(io.BytesIO(data))
-        fmt = image.format
+        fmt = _format(image)
         image = ImageOps.exif_transpose(image)
     except Exception as e:
         raise ValueError("Couldn't read the picture: " + str(e))
@@ -100,7 +109,7 @@ def working_copy(data):
 
     try:
         image = Image.open(io.BytesIO(data))
-        fmt = image.format
+        fmt = _format(image)
         if fmt not in EXTENSIONS:
             raise ValueError("Can't keep a " + str(fmt) + " picture.")
         image = ImageOps.exif_transpose(image)

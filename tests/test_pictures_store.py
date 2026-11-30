@@ -60,6 +60,30 @@ def test_working_copy_applies_the_exif_orientation():
     assert image.getexif().get(274, 1) == 1
 
 
+def _mpo():
+    """What an iPhone saves: a JPEG with a second image, which Pillow calls MPO."""
+    out = io.BytesIO()
+    first = Image.new("RGB", (400, 300), "red")
+    first.save(
+        out, format="MPO", save_all=True, append_images=[Image.new("RGB", (100, 75))]
+    )
+    data = out.getvalue()
+    assert Image.open(io.BytesIO(data)).format == "MPO"
+    return data
+
+
+def test_working_copy_takes_an_iphone_mpo_as_a_jpeg():
+    working, fmt = images.working_copy(_mpo())
+    assert fmt == "JPEG"
+    assert Image.open(working).size == (400, 300)
+
+
+def test_rotate_picture_takes_an_iphone_mpo():
+    out, content_type = images.rotate_picture(_mpo(), "left")
+    assert content_type == "image/jpeg"
+    assert Image.open(out).size == (300, 400)
+
+
 def test_working_copy_flattens_transparency_onto_white():
     working, fmt = images.working_copy(_png())
     assert fmt == "PNG"
