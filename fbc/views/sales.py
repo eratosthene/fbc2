@@ -6,7 +6,7 @@ import sqlalchemy as sa
 from markupsafe import Markup
 from flask_appbuilder.models.sqla.filters import get_field_setup_query
 from sqlalchemy import or_
-from wtforms.validators import Optional, ValidationError
+from wtforms.validators import NumberRange, Optional, ValidationError
 
 from fbc.ebay import mystery
 from fbc.core import localtime
@@ -22,7 +22,7 @@ from flask_appbuilder.models.sqla.interface import SQLAInterface
 
 from fbc.models.ebay import EbayListing, EbayOrder
 from fbc.models.other import listing_ids as other_listing_ids
-from fbc.models.sales import MANUAL, ListingEnd, SalesReceipt
+from fbc.models.sales import MANUAL, ListingEnd, PaymentMethod, SalesReceipt
 from fbc.ebay.finances import shipment_earnings
 from fbc.sales.ship import (
     combinable_orders,
@@ -172,6 +172,12 @@ class SalesReceiptModelView(ArchivableViewMixin, CustomModelView):
         "fmt_net_sold": "Net Sold",
         "ebay_orders": "eBay Orders",
         "discogs_orders": "Discogs Orders",
+        "payment_fee_override": "Payment Fee (if different)",
+    }
+    description_columns = {
+        "net_sold": "With a Payment Method, enter it before the payment fee:"
+        " the fee is taken off.",
+        "payment_fee_override": "Leave blank to use the Payment Method's fee.",
     }
     show_columns = [
         "date",
@@ -179,6 +185,9 @@ class SalesReceiptModelView(ArchivableViewMixin, CustomModelView):
         "discogs_orders",
         "sold_price",
         "net_sold",
+        "payment_method",
+        "payment_reference",
+        "payment_fee_override",
         "notes",
     ]
     # Lines come from eBay or Discogs (Ship This and Refresh Earnings), not the form.
@@ -188,6 +197,9 @@ class SalesReceiptModelView(ArchivableViewMixin, CustomModelView):
         "date",
         "sold_price",
         "net_sold",
+        "payment_method",
+        "payment_reference",
+        "payment_fee_override",
         "notes",
     ]
     edit_columns = add_columns
@@ -212,9 +224,13 @@ class SalesReceiptModelView(ArchivableViewMixin, CustomModelView):
         super(CustomModelView, self)._init_forms()
         self.add_form = type("CustomForm", (CustomForm, self.add_form), {})
 
+    def pre_add(self, item):
+        item.apply_payment_fee()
+
     def pre_update(self, item):
-        # Net Sold changed by hand: keep the lines adding up to it.
-        item.balance_lines()
+        # The fee line and Net Sold follow the method and fee, then Net Sold
+        # changed by hand: keep the lines adding up to it.
+        item.apply_payment_fee()
 
     @action(
         "combine",
@@ -324,6 +340,30 @@ class SalesReceiptModelView(ArchivableViewMixin, CustomModelView):
             earnings=earnings,
             total=_lines_total(earnings),
         )
+
+
+class PaymentMethodModelView(CustomModelView):
+    datamodel = SQLAInterface(PaymentMethod)
+    base_order = ("name", "asc")
+    list_columns = ["name", "fee_percent", "fixed_fee", "active"]
+    add_columns = ["name", "fee_percent", "fixed_fee", "active"]
+    edit_columns = add_columns
+    show_columns = add_columns
+    search_columns = add_columns
+    label_columns = {
+        "fee_percent": "Fee Percent",
+        "fixed_fee": "Fixed Fee",
+    }
+    description_columns = {
+        "fee_percent": "Percent of the sale, such as 2.29.",
+        "fixed_fee": "Dollars added to every sale, such as 0.09.",
+        "active": "Untick to stop offering it on new Sales Receipts. Old"
+        " receipts keep it.",
+    }
+    validators_columns = {
+        "fee_percent": [NumberRange(min=0, max=100)],
+        "fixed_fee": [NumberRange(min=0)],
+    }
 
 
 class EbayListingModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelView):

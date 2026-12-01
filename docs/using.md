@@ -981,6 +981,26 @@ order" under Discogs Orders and "Has no order" under eBay Orders. A Sales
 Receipt is for one marketplace: the form refuses one with both an eBay order
 and a Discogs order.
 
+### Payment methods and their fees
+
+For a sale in person, Sales > Payment Methods lists how a buyer can pay: Cash,
+PayPal, Venmo, Cash App and Zelle to begin with. Each has a Fee Percent and a
+Fixed Fee, such as 2.29 and 0.09 for 2.29% + $0.09, and an Active box; untick
+it to stop offering a method on new receipts. All start with no fee, so type in
+what each really charges. Add a row to take another system. fbc doesn't take
+the payment: it records how it was paid and works out the fee.
+
+A Sales Receipt has a Payment Method, a Payment Reference (the payment app's
+transaction ID) and a Payment Fee (if different). When you save it with a
+method, fbc works out the fee from Sold Price, and saves it as a "Payment fee"
+line, like eBay's fees. Type Net Sold before the fee: fbc takes the fee off,
+so Net Sold, the receipt's Earnings and the reports (as "Payment fees")
+include it. A receipt with no other lines gets a sale line too, so the lines
+still add up. If the real fee differs, type it in Payment Fee (if different);
+it replaces the worked-out one. A method with no fee adds no line, and
+changing the method or fee later moves Net Sold by the difference. Receipts
+saved before this show no change.
+
 ### Selling on both eBay and Discogs
 
 A Unit can be listed on eBay and Discogs at once. When it sells on one, fbc
