@@ -1,7 +1,7 @@
 """add payment_method and a receipt's payment method, reference and fee
 
 Revision ID: a1f6c3e8d207
-Revises: b5e2c8a7d913
+Revises: 7c3d9e1f5a28
 Create Date: 2026-12-01 00:00:00.000000
 
 """
@@ -12,7 +12,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "a1f6c3e8d207"
-down_revision = "b5e2c8a7d913"
+down_revision = "7c3d9e1f5a28"
 branch_labels = None
 depends_on = None
 
