@@ -246,9 +246,32 @@ def long_specifics_message(specifics, limit=vocab.SPECIFIC_VALUE_MAX):
     )
 
 
+def _escape_value(value):
+    # "|" separates values, so one inside a value (a vinyl matrix) is escaped.
+    return value.replace("\\", "\\\\").replace("|", "\\|")
+
+
+def _split_values(text):
+    """The values in `text`, split on "|" that isn't escaped with a backslash."""
+    values, current, chars = [], "", iter(text)
+    for c in chars:
+        if c == "\\":
+            nxt = next(chars, "")
+            # Only "\\|" and "\\\\" are escapes; any other backslash stays.
+            current += nxt if nxt in ("|", "\\") else c + nxt
+        elif c == "|":
+            values.append(current)
+            current = ""
+        else:
+            current += c
+    values.append(current)
+    return [v.strip() for v in values if v.strip()]
+
+
 def format_specifics(specifics):
     return "\n".join(
-        name + ": " + " | ".join(values) for name, values in specifics.items()
+        name + ": " + " | ".join(_escape_value(v) for v in values)
+        for name, values in specifics.items()
     )
 
 
@@ -260,7 +283,7 @@ def parse_specifics(text):
             continue
         name, values = line.split(":", 1)
         name = name.strip()
-        values = [v.strip() for v in values.split("|") if v.strip()]
+        values = _split_values(values)
         if name and values:
             specifics[name] = values
     return specifics

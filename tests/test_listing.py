@@ -172,6 +172,14 @@ def test_specifics_text_round_trips():
     assert parse_specifics(text) == specifics
 
 
+def test_specifics_text_round_trips_a_pipe_in_a_value():
+    specifics = {"Vinyl Matrix Number": ["A1 | B1 \\ x"], "Type": ["LP", "Album"]}
+    text = format_specifics(specifics)
+
+    assert text.splitlines()[0] == "Vinyl Matrix Number: A1 \\| B1 \\\\ x"
+    assert parse_specifics(text) == specifics
+
+
 def test_parse_specifics_skips_blank_and_malformed_lines():
     text = "Artist: Spyro Gyra\n\nnot a specific\nColor:  \nType: LP"
     assert parse_specifics(text) == {"Artist": ["Spyro Gyra"], "Type": ["LP"]}
