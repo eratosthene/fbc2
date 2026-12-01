@@ -21,6 +21,9 @@ import unicodedata
 import segno
 from fpdf import FPDF
 
+from fbc.ebay import vocab
+
+
 POINT = 72  # points to the inch
 
 # Avery 5161 on US Letter: two columns by ten rows.
@@ -67,13 +70,26 @@ def _artist_names(unit):
     return " / ".join(names)
 
 
+def grade_letters(grade):
+    """
+    Just the letters of a grade: "VG+" stays, "NM or M-" is "NM" (as in an
+    eBay title), and a full name such as "Very Good Plus (VG+)" is its
+    abbreviation.
+    """
+    grade = (grade or "").strip()
+    named = re.search(r"\(([^)]*)\)\s*$", grade)
+    if named:
+        grade = named.group(1).strip()
+    return vocab.TITLE_GRADES.get(grade, grade)
+
+
 def grades_text(unit):
     """ "Disc VG+ / Cover VG"; a grade the Unit doesn't have is left out."""
     parts = []
     if unit.record_grade:
-        parts.append("Disc " + unit.record_grade)
+        parts.append("Disc " + grade_letters(unit.record_grade))
     if unit.sleeve_grade:
-        parts.append("Cover " + unit.sleeve_grade)
+        parts.append("Cover " + grade_letters(unit.sleeve_grade))
     return " / ".join(parts)
 
 

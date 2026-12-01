@@ -54,6 +54,22 @@ def test_tag_takes_its_text_from_the_release(app):
     assert tag.url == "http://x/u/1"
 
 
+@pytest.mark.parametrize(
+    "grade, letters",
+    [
+        ("VG+", "VG+"),
+        ("NM or M-", "NM"),
+        ("Near Mint (NM or M-)", "NM"),
+        ("Very Good Plus (VG+)", "VG+"),
+        ("M-", "M-"),
+        ("", ""),
+        (None, ""),
+    ],
+)
+def test_grades_are_just_the_letters(grade, letters):
+    assert tags.grade_letters(grade) == letters
+
+
 def test_tag_without_a_release_uses_the_units_own_names(app):
     artist = Artist(artist_id=3, name="Nirvana (2)")
     unit = Unit(name="Nevermind", artists=[artist], record_grade="NM")

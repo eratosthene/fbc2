@@ -234,8 +234,8 @@ it at actual size, not "fit to page". The labels are Avery 5161, 1" x 4", 20 to 
 sheet, for a laser printer.
 
 A tag has the Artist and Title from the Unit's Discogs Release (a Unit with no
-Release uses its own Artists and name), its Pressing, the Disc and Cover grades,
-its Retail Price, and the Release's first Genre if there is room. Long text is
+Release uses its own Artists and name), its Pressing, the Disc and Cover grades
+as letters only ("VG+", and "NM" for "NM or M-"), its Retail Price, and the Release's first Genre if there is room. Long text is
 made smaller, then cut short. Only basic Latin letters print as they are; others
 lose their accents or print as "?". A tag with no Retail Price prints no price.
 
