@@ -53,6 +53,7 @@ def register_views(app, appbuilder):
         PurchaseOrderSupplyModelView,
     )
     from fbc.views.expenses import ExpenseModelView
+    from fbc.views.events import EventModelView
     from fbc.views.reports import (
         AgingReportView,
         SuppliesReportView,
@@ -154,6 +155,7 @@ def register_views(app, appbuilder):
         appbuilder.add_view_no_menu(PurchaseOrderSupplyModelView)
         appbuilder.add_view(SupplyUseModelView, "Supply Use", category="Supplies")
         appbuilder.add_view(ExpenseModelView, "Expenses", category="Supplies")
+        appbuilder.add_view(EventModelView, "Events", category="Supplies")
         appbuilder.add_view(ProfitAndLossView, "Profit & Loss", category="Reports")
         appbuilder.add_view(InventoryReportView, "Inventory", category="Reports")
         appbuilder.add_view(LotsReportView, "Lots", category="Reports")

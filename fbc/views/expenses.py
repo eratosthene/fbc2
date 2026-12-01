@@ -105,6 +105,7 @@ class ExpenseModelView(CustomModelView):
         "note",
         "link",
         "purchase_order",
+        "event",
     ]
     edit_columns = add_columns
     show_columns = [
@@ -117,6 +118,7 @@ class ExpenseModelView(CustomModelView):
         "note",
         "link",
         "purchase_order",
+        "event",
     ]
     search_columns = [
         "date",
@@ -125,6 +127,7 @@ class ExpenseModelView(CustomModelView):
         "vendor",
         "note",
         "purchase_order",
+        "event",
     ]
     label_columns = {
         "fmt_category": "Category",
@@ -134,6 +137,8 @@ class ExpenseModelView(CustomModelView):
         "purchase_order": "Purchase Order",
     }
     description_columns = {
+        "event": "For a cost that belongs to one Event, like a table. Shared"
+        " costs stay unlinked. An Event's entry fee is kept by the Event.",
         "miles": "For mileage, like driving to a record fair. Amount is Miles"
         " × Rate Per Mile.",
         "mileage_rate": "Leave blank for MILEAGE_RATE in config.py. It's kept"

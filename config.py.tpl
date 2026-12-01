@@ -163,6 +163,11 @@ IMG_UPLOAD_URL = "/static/uploads/"
 # expense keeps the rate it was entered with.
 MILEAGE_RATE = 0.725
 
+# Supplies > Events. The sales tax rate, in percent, a new Event starts with.
+# It's typed in per Event, since the rate is the one where the Event is.
+# FBC doesn't look rates up. Left out, a new Event's rate starts blank.
+EVENT_SALES_TAX_RATE = 8.25
+
 # Theme configuration
 # these are located on static/appbuilder/css/themes
 # you can create your own and easily use them placing them on the same dir structure to override
