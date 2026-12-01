@@ -3,6 +3,7 @@ one module that fakes requests here), reading an order, and the orders sync."""
 
 import datetime
 import logging
+from urllib.parse import parse_qs, unquote
 
 import pytest
 import requests
@@ -80,6 +81,7 @@ class FakeEbay:
         self.fulfillments = fulfillments or {}
         self.status = status
         self.calls = []
+        self.sent = []
         self.scopes = []
         monkeypatch.setitem(
             fbc.app.config["EBAY_SETTINGS"], "OAUTH_REFRESH_TOKEN", "refresh"
@@ -94,6 +96,13 @@ class FakeEbay:
 
     def get(self, url, headers=None, params=None, timeout=None):
         assert headers["Authorization"] == "Bearer tok"
+        # The query is in the address, written out; keep it as sent and read it.
+        self.sent.append(url)
+        url, _, query = url.partition("?")
+        params = {k: unquote(v[0]) for k, v in parse_qs(query).items()}
+        for k in ("limit", "offset"):
+            if k in params:
+                params[k] = int(params[k])
         self.calls.append((url, params))
         if self.status != 200:
             return FakeHTTPResponse(self.status, {"errors": [{"message": "No."}]})
@@ -116,25 +125,35 @@ WHEN = datetime.datetime(2026, 10, 28, 10, 0)
 # fbc.ebay.client
 
 
-def test_get_orders_asks_for_the_scope_and_the_window(app, monkeypatch):
+def test_get_orders_asks_for_the_scope_and_everything_since(app, monkeypatch):
     fake = FakeEbay(monkeypatch, [_order()])
 
-    orders = client.get_orders(WHEN, WHEN + datetime.timedelta(days=10))
+    orders = client.get_orders(WHEN)
 
     assert [o["orderId"] for o in orders] == ["12-34567-89012"]
     assert fake.scopes == [oauth.FULFILLMENT_SCOPE]
     url, params = fake.calls[0]
     assert url == "https://apiz.ebay.com/sell/fulfillment/v1/order"
-    assert params["filter"] == (
-        "creationdate:[2026-10-28T10:00:00.000Z..2026-11-07T10:00:00.000Z]"
-    )
+    # No end time: eBay refuses one in the future.
+    assert params["filter"] == "creationdate:[2026-10-28T10:00:00.000Z..]"
+
+
+def test_get_orders_writes_the_query_as_ebays_example_does(app, monkeypatch):
+    fake = FakeEbay(monkeypatch, [])
+
+    client.get_orders(WHEN)
+
+    assert fake.sent == [
+        "https://apiz.ebay.com/sell/fulfillment/v1/order"
+        "?filter=creationdate:%5B2026-10-28T10:00:00.000Z..%5D&limit=200&offset=0"
+    ]
 
 
 def test_get_orders_reads_every_page(app, monkeypatch):
     many = [_order(order_id="O-" + str(n)) for n in range(450)]
     fake = FakeEbay(monkeypatch, many)
 
-    orders = client.get_orders(WHEN, WHEN)
+    orders = client.get_orders(WHEN)
 
     assert len(orders) == 450
     assert [p["offset"] for _, p in fake.calls] == [0, 200, 400]
@@ -142,7 +161,7 @@ def test_get_orders_reads_every_page(app, monkeypatch):
 
 def test_get_orders_with_nothing_in_the_window(app, monkeypatch):
     FakeEbay(monkeypatch, [])
-    assert client.get_orders(WHEN, WHEN) == []
+    assert client.get_orders(WHEN) == []
 
 
 def test_get_shipping_fulfillments_reads_the_one_order(app, monkeypatch):
@@ -164,7 +183,7 @@ def test_a_failed_call_is_an_ebay_error(app, monkeypatch, status, text):
     FakeEbay(monkeypatch, status=status)
 
     with pytest.raises(client.EbayError) as e:
-        client.get_orders(WHEN, WHEN)
+        client.get_orders(WHEN)
 
     assert text in str(e.value)
 
@@ -173,7 +192,7 @@ def test_a_401_forgets_the_access_token(app, monkeypatch):
     FakeEbay(monkeypatch, status=401)
 
     with pytest.raises(client.EbayError):
-        client.get_orders(WHEN, WHEN)
+        client.get_orders(WHEN)
 
     assert oauth.FULFILLMENT_SCOPE not in oauth._oauth
 
@@ -187,7 +206,7 @@ def test_an_unreachable_ebay_is_an_ebay_error(app, monkeypatch):
     monkeypatch.setattr(requests, "get", down)
 
     with pytest.raises(client.EbayError, match="Couldn't reach eBay"):
-        client.get_orders(WHEN, WHEN)
+        client.get_orders(WHEN)
 
 
 def test_not_connected_is_an_oauth_error(app, monkeypatch):
@@ -195,7 +214,7 @@ def test_not_connected_is_an_oauth_error(app, monkeypatch):
     monkeypatch.setattr(oauth, "_oauth", {})
 
     with pytest.raises(oauth.OAuthError):
-        client.get_orders(WHEN, WHEN)
+        client.get_orders(WHEN)
 
 
 def test_connect_ebay_asks_for_the_fulfillment_scope():

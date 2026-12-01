@@ -37,7 +37,10 @@ class EbayError(Exception):
 
 
 def _get(scope, url, params, what):
-    """The JSON of a GET, or an EbayError saying what failed ("Reading orders")."""
+    """
+    The JSON of a GET, or an EbayError saying what failed ("Reading orders").
+    `params` is a dict, or None; a query already in `url` is sent as it is.
+    """
     import requests
 
     token = oauth.oauth_token(scope)
@@ -64,7 +67,9 @@ def _get(scope, url, params, what):
         oauth.forget_access_token(scope)
     if r.status_code == 429:
         raise EbayError("eBay says too many requests. " + what + " failed; try later.")
-    raise EbayError(what + ": " + "; ".join(oauth._rest_errors(r)))
+    raise EbayError(
+        what + " (HTTP " + str(r.status_code) + "): " + "; ".join(oauth._rest_errors(r))
+    )
 
 
 def _time(when):
@@ -72,28 +77,33 @@ def _time(when):
     return when.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
-def get_orders(created_from, created_to):
+def get_orders(created_from):
     """
-    Every order created between the two datetimes (UTC, naive), as eBay's
-    Fulfillment API sends them (its `Order`: orderId, creationDate, buyer,
-    lineItems, pricingSummary...), reading page after page. Nothing is
+    Every order created since the datetime `created_from` (UTC, naive), as
+    eBay's Fulfillment API sends them (its `Order`: orderId, creationDate,
+    buyer, lineItems, pricingSummary...), reading page after page. Nothing is
     filtered: paid and unpaid, cancelled or not.
+
+    The filter has no end time: eBay refuses an end in the future, and an
+    open end is allowed. The query is written out as eBay's example has it,
+    with only [ and ] percent-encoded; letting requests encode the ":" in
+    "creationdate:" is a guess at what its gateway accepts.
     """
     orders = []
     offset = 0
     for _ in range(MAX_PAGES):
+        query = (
+            "filter=creationdate:%5B"
+            + _time(created_from)
+            + "..%5D&limit="
+            + str(ORDERS_PAGE)
+            + "&offset="
+            + str(offset)
+        )
         body = _get(
             oauth.FULFILLMENT_SCOPE,
-            FULFILLMENT_URL + "/order",
-            {
-                "filter": "creationdate:["
-                + _time(created_from)
-                + ".."
-                + _time(created_to)
-                + "]",
-                "limit": ORDERS_PAGE,
-                "offset": offset,
-            },
+            FULFILLMENT_URL + "/order?" + query,
+            None,
             "Reading orders",
         )
         page = body.get("orders") or []
