@@ -222,7 +222,7 @@ def records(period):
             if r.id in others:
                 kind, what = "Other Item sale", ", ".join(item_names.get(r.id, []))
             else:
-                kind, what = "Sales Receipt", r.marketplace() or "Other"
+                kind, what = "Sales Receipt", r.where_sold() or "Other"
             found.append(
                 (
                     r.date,

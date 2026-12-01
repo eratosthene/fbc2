@@ -22,7 +22,7 @@ def unit_url(unit_id):
 
 
 class UnitScanView(BaseView):
-    """What a tag's QR code opens: the Unit's page."""
+    """What a tag's QR code opens: the Unit's page, or the Point of Sale cart."""
 
     route_base = "/u"
     default_view = "unit"
@@ -31,11 +31,16 @@ class UnitScanView(BaseView):
     @has_access
     def unit(self, pk):
         from fbc import db
+        from fbc.models.events import active_event
         from fbc.models.inventory import Unit
+        from fbc.sales.pos import unsold
 
-        if db.session.get(Unit, pk) is None:
+        unit = db.session.get(Unit, pk)
+        if unit is None:
             abort(404)
-        # While an Event is active this is where the Point of Sale cart takes over.
+        # While an Event is active a scan adds an unsold Unit to the cart.
+        if active_event() is not None and unsold(unit):
+            return redirect(url_for("PointOfSaleView.index", add=pk))
         return redirect(url_for("UnitModelView.show", pk=pk))
 
 

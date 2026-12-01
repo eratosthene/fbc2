@@ -185,6 +185,8 @@ class SalesReceiptModelView(ArchivableViewMixin, CustomModelView):
         "discogs_orders",
         "sold_price",
         "net_sold",
+        "event",
+        "sales_tax",
         "payment_method",
         "payment_reference",
         "payment_fee_override",

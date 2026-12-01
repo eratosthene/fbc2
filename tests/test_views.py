@@ -171,6 +171,7 @@ def _menu_names(category):
 
 def test_sales_menu_is_in_the_owners_order():
     assert _menu_names("Sales") == [
+        "Point of Sale",
         "Sales Receipts",
         "Mystery Boxes",
         "eBay Drafts",

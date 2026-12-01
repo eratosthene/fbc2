@@ -64,6 +64,7 @@ def register_views(app, appbuilder):
         SalesReportView,
     )
     from fbc.views.identify import IdentifyRecordView
+    from fbc.views.pos import PointOfSaleView
     from fbc.views.tags import UnitScanView, UnitTagsView
     from fbc.views.inventory import (
         UnitModelView,
@@ -99,6 +100,7 @@ def register_views(app, appbuilder):
         appbuilder.add_view(GenreModelView, "Genres", category="Discogs")
         appbuilder.add_view(StyleModelView, "Styles", category="Discogs")
         appbuilder.add_view(FolderModelView, "Folders", category="Discogs")
+        appbuilder.add_view(PointOfSaleView, "Point of Sale", category="Sales")
         appbuilder.add_view(SalesReceiptModelView, "Sales Receipts", category="Sales")
         appbuilder.add_view(MysteryBoxesView, "Mystery Boxes", category="Sales")
         drafts = appbuilder.add_view(

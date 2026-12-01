@@ -1,0 +1,80 @@
+{% extends "appbuilder/base.html" %}
+{# The Point of Sale: the page's cart is kept by static/js/pos.js. #}
+{% block content %}
+<h3>Point of Sale</h3>
+{% if not event %}
+<div class="alert alert-warning">No Event is active. Mark one active on the
+<a href="{{ url_for('EventModelView.list') }}">Events</a> list to sell at it.</div>
+{% else %}
+<div id="pos" class="pos"
+  data-csrf="{{ csrf_token() if csrf_token is defined else '' }}"
+  data-urls='{{ urls|tojson }}'
+  data-tax-rate="{{ event.sales_tax_rate if event.sales_tax_rate is not none else '' }}">
+  <p class="text-muted">Selling at <b>{{ event.name }}</b> ({{ event.fmt_dates() }}).</p>
+  <div id="pos-message" class="alert" style="display:none"></div>
+
+  <div class="pos-add well">
+    <div class="input-group input-group-lg">
+      <input type="search" id="pos-q" class="form-control" placeholder="Artist or title"
+        autocomplete="off" autocapitalize="off">
+      <span class="input-group-btn"><button type="button" id="pos-scan" class="btn btn-default">Scan</button></span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div class="col-xs-7">
+        <select id="pos-box" class="form-control input-lg">
+          <option value="">Any Storage Box</option>
+          {% for box in boxes %}<option value="{{ box.id }}">{{ box.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-xs-5">
+        <div class="input-group input-group-lg">
+          <input type="number" inputmode="numeric" id="pos-id" class="form-control" placeholder="Unit #" min="1">
+          <span class="input-group-btn"><button type="button" id="pos-add-id" class="btn btn-default">Add</button></span>
+        </div>
+      </div>
+    </div>
+    <video id="pos-video" playsinline style="display:none;width:100%;margin-top:8px"></video>
+    <div id="pos-results" class="list-group" style="margin-top:8px"></div>
+  </div>
+
+  <h4>Cart</h4>
+  <p id="pos-empty" class="text-muted">Nothing in the cart yet.</p>
+  <div id="pos-cart"></div>
+
+  <div id="pos-totals" style="display:none">
+    <div class="form-horizontal">
+      <div class="form-group form-group-lg">
+        <label class="col-xs-6 control-label" for="pos-total">Total for the cart</label>
+        <div class="col-xs-6"><input type="number" inputmode="decimal" step="0.01" min="0" id="pos-total" class="form-control"></div>
+      </div>
+      <p class="help-block">Type a total to spread it over the items by their
+        prices, or set each item's price above.</p>
+      <div class="form-group form-group-lg">
+        <label class="col-xs-6 control-label" for="pos-rate">Sales tax (%)</label>
+        <div class="col-xs-6"><input type="number" inputmode="decimal" step="0.01" min="0" id="pos-rate" class="form-control"></div>
+      </div>
+      <p class="text-right" id="pos-sum"></p>
+      <div class="form-group form-group-lg">
+        <label class="col-xs-6 control-label" for="pos-method">Paid by</label>
+        <div class="col-xs-6">
+          <select id="pos-method" class="form-control">
+            {% for m in methods %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group form-group-lg">
+        <label class="col-xs-6 control-label" for="pos-ref">Reference</label>
+        <div class="col-xs-6"><input type="text" id="pos-ref" class="form-control" maxlength="100"></div>
+      </div>
+      <div class="form-group form-group-lg">
+        <label class="col-xs-6 control-label" for="pos-fee">Fee, if not the usual</label>
+        <div class="col-xs-6"><input type="number" inputmode="decimal" step="0.01" min="0" id="pos-fee" class="form-control"></div>
+      </div>
+    </div>
+    <button type="button" id="pos-save" class="btn btn-success btn-lg btn-block">Save sale</button>
+    <button type="button" id="pos-clear" class="btn btn-link btn-block">Empty the cart</button>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/pos.js') }}"></script>
+{% endif %}
+{% endblock %}
