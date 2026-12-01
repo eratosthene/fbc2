@@ -243,6 +243,23 @@ def test_from_ebay_reads_what_fbc_keeps():
     }
 
 
+def test_from_ebay_takes_a_price_discount_off_the_subtotal():
+    # An order from the live account: two items, 10% off. The Trading API's
+    # Subtotal, which fbc saved, was 13.50; items keep their listing price.
+    order = _order(
+        pricingSummary={
+            "priceSubtotal": _money("15.0"),
+            "priceDiscount": _money("-1.5"),
+            "deliveryCost": _money("8.78"),
+            "deliveryDiscount": _money("-3.66"),
+        }
+    )
+
+    mapped = from_ebay(order)
+
+    assert (mapped["price"], mapped["shipping"]) == (13.5, 5.12)
+
+
 def test_from_ebay_reads_tracking_from_the_fulfillments():
     order = from_ebay(
         _shipped(_order()),
