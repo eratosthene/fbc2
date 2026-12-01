@@ -57,6 +57,13 @@ ANALYTICS_SCOPE = "https://api.ebay.com/oauth/api_scope/sell.analytics.readonly"
 FULFILLMENT_SCOPE = "https://api.ebay.com/oauth/api_scope/sell.fulfillment.readonly"
 
 
+# Reading the seller's business policies (shipping, return and payment)
+# through the Account API (#287), which replaces the Trading API's
+# GetUserPreferences. Until the owner presses Connect eBay again, a saved
+# refresh token lacks it, and only the Shipping & Returns page fails.
+ACCOUNT_SCOPE = "https://api.ebay.com/oauth/api_scope/sell.account.readonly"
+
+
 # What Connect eBay asks the seller to allow.
 CONSENT_SCOPES = [
     TRADING_SCOPE,
@@ -64,6 +71,7 @@ CONSENT_SCOPES = [
     FINANCES_SCOPE,
     ANALYTICS_SCOPE,
     FULFILLMENT_SCOPE,
+    ACCOUNT_SCOPE,
 ]
 
 

@@ -492,8 +492,12 @@ cost less any delivery discount; and for each line item its listing (`legacyItem
 one unit (eBay gives the line's whole cost). Order IDs are eBay's `orderId`,
 the same ID the Finances API uses.
 
-The calls still on the Trading API (listings, `GetUserPreferences`) are listed
-in #287.
+The business policies on the Shipping & Returns page (`api.seller_profiles`)
+come from the Account API (`GET /sell/account/v1/fulfillment_policy`,
+`return_policy` and `payment_policy`, with `sell.account.readonly`) through
+`client.get_business_policies`, replacing `GetUserPreferences`.
+
+The calls still on the Trading API (listings) are listed in #287.
 
 ## Shipment tracking
 

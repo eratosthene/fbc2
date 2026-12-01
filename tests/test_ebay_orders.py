@@ -76,7 +76,10 @@ class FakeEbay:
     Fulfillment API, which answers from `orders` a page at a time and from
     `fulfillments`, keyed by order ID."""
 
-    def __init__(self, monkeypatch, orders=(), fulfillments=None, status=200):
+    def __init__(
+        self, monkeypatch, orders=(), fulfillments=None, status=200, policies=None
+    ):
+        self.policies = policies or {}
         self.orders = list(orders)
         self.fulfillments = fulfillments or {}
         self.status = status
@@ -99,13 +102,23 @@ class FakeEbay:
         # The query is in the address, written out; keep it as sent and read it.
         self.sent.append(url)
         url, _, query = url.partition("?")
-        params = {k: unquote(v[0]) for k, v in parse_qs(query).items()}
-        for k in ("limit", "offset"):
-            if k in params:
-                params[k] = int(params[k])
+        if query:
+            params = {k: unquote(v[0]) for k, v in parse_qs(query).items()}
+            for k in ("limit", "offset"):
+                if k in params:
+                    params[k] = int(params[k])
         self.calls.append((url, params))
         if self.status != 200:
             return FakeHTTPResponse(self.status, {"errors": [{"message": "No."}]})
+        if "/sell/account/v1/" in url:
+            assert params["marketplace_id"] == "EBAY_US"
+            path = url.rsplit("/", 1)[1]
+            key = {
+                "fulfillment_policy": "fulfillmentPolicies",
+                "return_policy": "returnPolicies",
+                "payment_policy": "paymentPolicies",
+            }[path]
+            return FakeHTTPResponse(200, {"total": 1, key: self.policies.get(path, [])})
         if url.endswith("/shipping_fulfillment"):
             order_id = url.split("/")[-2]
             return FakeHTTPResponse(
@@ -215,6 +228,41 @@ def test_not_connected_is_an_oauth_error(app, monkeypatch):
 
     with pytest.raises(oauth.OAuthError):
         client.get_orders(WHEN)
+
+
+def test_get_business_policies_reads_the_three_kinds(app, monkeypatch):
+    fake = FakeEbay(
+        monkeypatch,
+        policies={
+            "fulfillment_policy": [{"fulfillmentPolicyId": "1", "name": "Media Mail"}],
+            "payment_policy": [{"paymentPolicyId": "3", "name": "Immediate pay"}],
+        },
+    )
+
+    found = client.get_business_policies()
+
+    assert found == {
+        "shipping": [{"fulfillmentPolicyId": "1", "name": "Media Mail"}],
+        "return": [],
+        "payment": [{"paymentPolicyId": "3", "name": "Immediate pay"}],
+    }
+    assert fake.scopes == [oauth.ACCOUNT_SCOPE]
+    assert [u for u, _ in fake.calls] == [
+        "https://api.ebay.com/sell/account/v1/fulfillment_policy",
+        "https://api.ebay.com/sell/account/v1/return_policy",
+        "https://api.ebay.com/sell/account/v1/payment_policy",
+    ]
+
+
+def test_a_failed_policies_call_is_an_ebay_error(app, monkeypatch):
+    FakeEbay(monkeypatch, status=500)
+
+    with pytest.raises(client.EbayError, match="shipping policies"):
+        client.get_business_policies()
+
+
+def test_connect_ebay_asks_for_the_account_scope():
+    assert oauth.ACCOUNT_SCOPE in oauth.CONSENT_SCOPES
 
 
 def test_connect_ebay_asks_for_the_fulfillment_scope():

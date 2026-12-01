@@ -12,8 +12,10 @@ read your orders, read what an order earned, and read how many views each
 listing had. When a release adds a permission, press Connect eBay again once;
 until you do, the rest of fbc works as before and only the part that needs the
 new permission says eBay refused. The orders permission
-(`sell.fulfillment.readonly`) is the latest: until you press Connect eBay again,
-the eBay orders sync fails and no new orders come in.
+(`sell.fulfillment.readonly`) is one: until you press Connect eBay again, the
+eBay orders sync fails and no new orders come in. The latest, for reading your
+business policies (`sell.account.readonly`), only affects the Shipping & Returns
+page, which says eBay refused until you do.
 
 ## Searching by id
 

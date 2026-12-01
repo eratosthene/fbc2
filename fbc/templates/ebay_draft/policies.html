@@ -46,9 +46,8 @@ set <code>'TEMPLATE_ITEM_ID': '{{ item_id }}'</code>. It would copy:{% endif %}<
 
 <h4>Business policies on the account</h4>
 {% if details and not details.profile_count %}
-<p class="text-muted">None. eBay's GetUserPreferences answered {{ details.ack }} without listing any
-(preferences returned: {{ details.returned_preferences }}, opted in: {{ details.opted_in }}),
-so this account sets shipping and returns on each listing. The full response is in the server log.</p>
+<p class="text-muted">None. eBay's Account API listed no shipping, return or payment policies,
+so this account sets shipping and returns on each listing.</p>
 {% else %}
 {% for kind, key in kinds %}
 <h5>{{ kind|capitalize }} <small><code>{{ key }}</code></small></h5>
