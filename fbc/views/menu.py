@@ -62,6 +62,7 @@ def register_views(app, appbuilder):
         SalesReportView,
     )
     from fbc.views.identify import IdentifyRecordView
+    from fbc.views.tags import UnitScanView, UnitTagsView
     from fbc.views.inventory import (
         UnitModelView,
         PurchaseLotModelView,
@@ -76,6 +77,8 @@ def register_views(app, appbuilder):
         units_list = units.route_base + "/list/?"
         rebox = appbuilder.add_view_no_menu(UnitModelReboxView)
         appbuilder.add_view_no_menu(UnitPicturesView)
+        appbuilder.add_view_no_menu(UnitTagsView)
+        appbuilder.add_view_no_menu(UnitScanView)
         appbuilder.add_link(
             "Rebox Units",
             href=rebox.route_base + "/list/?" + urlencode(UNSOLD_UNITS_OVER_2_FILTERS),

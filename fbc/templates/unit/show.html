@@ -1,0 +1,5 @@
+{% extends "crud/show.html" %}
+{% block show_form %}
+{{ super() }}
+<p><a href="{{ url_for('UnitTagsView.index', ids=request.view_args['pk']) }}" class="btn btn-default">Print Tag</a></p>
+{% endblock %}

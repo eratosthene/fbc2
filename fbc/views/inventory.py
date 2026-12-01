@@ -1,7 +1,8 @@
 from fbc.sales.archive import ArchivableViewMixin
 from fbc.core.forms import CustomModelView
-from flask import flash, render_template, request, url_for
+from flask import flash, redirect, render_template, request, url_for
 from flask_appbuilder import expose
+from flask_appbuilder.actions import action
 from flask_appbuilder.security.decorators import has_access
 from fbc.sales import pricing
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, Select2Widget
@@ -252,12 +253,27 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
     add_form_extra_fields = UNIT_ADD_FORM_EXTRA_FIELDS
     add_template = "pricing/add_unit.html"
     edit_template = "unit/edit.html"
+    show_template = "unit/show.html"
     edit_form_extra_fields = UNIT_FORM_EXTRA_FIELDS
 
     def render_template(self, template, **kwargs):
         # The Price Research block loads from pricing() below.
         kwargs.setdefault("pricing_endpoint", self.endpoint + ".pricing")
         return super().render_template(template, **kwargs)
+
+    @action(
+        "print_tags",
+        "Print Price Tags",
+        "",
+        "fa-tags",
+        single=False,
+    )
+    def print_tags(self, items):
+        """Open the page that prints the chosen Units' tags (fbc/views/tags.py)."""
+        if not isinstance(items, list):
+            items = [items]
+        ids = ",".join(str(unit.id) for unit in items)
+        return redirect(url_for("UnitTagsView.index", ids=ids))
 
     @expose("/pricing")
     @has_access

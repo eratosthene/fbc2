@@ -15,6 +15,9 @@ gunicorn = "~=27.0"
 flask-migrate = "~=4.1"
 # Only here to keep out 4.0.0 (pip-audit, CVE-2026-49272). Needed by the Discogs client.
 oauthlib = "*"
+# Price tags (fbc/sales/tags.py): the PDF, and the QR code drawn into it.
+fpdf2 = "~=2.9"
+segno = "~=1.6"
 
 [dev-packages]
 pytest = "*"
