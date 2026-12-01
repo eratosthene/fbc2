@@ -15,6 +15,7 @@ are in `commands/`, and the menu is built by `views/menu.py`:
   and percent), `forms.py` (`CustomForm`, `CustomModelView` and
   `FilterIdMatches`, the base classes for every view) and `widgets.py`.
 - `fbc/ebay/`: eBay. `oauth.py` (consent, tokens) is the bottom layer, then
+  `client.py` (every call to eBay's REST APIs that reads orders, see below),
   `api.py` (Trading API calls and reading their replies), `describe.py` (a
   Unit's title, description and item specifics, no network), `drafts.py`
   (an eBay Draft's item), `publish.py` (verify and publish), `pictures.py`,
@@ -466,11 +467,40 @@ against Discogs, so check it on the first real Draft. Notes:
   on the next start; give them to any other role that needs them.
 - The Discogs account's currency is assumed to be USD.
 
+## The eBay client
+
+eBay is retiring the Trading API in pieces (#287). The Trading API's
+`GetOrders` goes on 2027-06-30, so the orders sync reads orders from the
+Fulfillment API instead (`GET /sell/fulfillment/v1/order`, and
+`/order/{id}/shipping_fulfillment` for tracking), with the
+`sell.fulfillment.readonly` scope.
+
+`fbc/ebay/client.py` is the one module that makes these calls. It knows the
+addresses, headers and paging, takes its token from `oauth.oauth_token` (so dev
+mode refuses it) and raises `EbayError` for a failure, or `OAuthError` when fbc
+isn't connected. It returns eBay's JSON as plain dicts and lists, and does
+nothing else; `orders.py` reads them (`from_ebay`) and saves them. Keep it that
+way: nothing else should import `requests` for these calls or know eBay's
+addresses, so that moving to an eBay SDK, if one comes, changes only this
+module. If it starts to model eBay's data, adopt a library instead. Tests of
+anything that reads orders fake `fbc.ebay.client`; `tests/test_ebay_orders.py`
+is the one that fakes `requests`, to check the client itself.
+
+What the sync keeps from an order: only paid orders that weren't cancelled
+(`is_sale`); the subtotal, and shipping as delivery cost less any delivery
+discount; and for each line item its listing (`legacyItemId`) and the price of
+one unit (eBay gives the line's whole cost). Order IDs are eBay's `orderId`,
+the same ID the Finances API uses.
+
+The calls still on the Trading API (listings, `GetUserPreferences`) are listed
+in #287.
+
 ## Shipment tracking
 
 `fbc/ebay/tracking.py` reads each order's carrier and tracking number from the
-`GetOrders` sync (`ShipmentTrackingDetails`, which needs no new OAuth scope)
-and links to the carrier's page. It doesn't ask for tracking progress: eBay
+order's shipping fulfillments (the Fulfillment API's
+`shipmentTrackingNumber` and `shippingCarrierCode`) and links to the
+carrier's page. It doesn't ask for tracking progress: eBay
 doesn't give it, and a carrier's API would. USPS's Tracking API was tried and
 dropped, because it needs a credit card on file with USPS; the
 [Tracking 3.2 spec](https://developers.usps.com/sites/default/files/apidoc_specs/tracking-v3r2_7.yaml)

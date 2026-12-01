@@ -1,7 +1,6 @@
 """The `flask sync` commands, which run the same jobs as the Sync buttons."""
 
 import logging
-from types import SimpleNamespace
 
 import pytest
 from fake_discogs import FakeAccount, FakeDiscogs
@@ -71,54 +70,35 @@ def test_ebay_listings_records_that_it_finished(run, monkeypatch):
     assert SyncRecord.last_finished(SyncRecord.LISTINGS_SYNC) is not None
 
 
-class _Api:
-    def __init__(self, orders=(), reply=None):
-        self.orders = list(orders)
-        # A whole reply, when a test needs one that isn't a list of orders.
-        self.reply = reply
-        self.sent = None
+def _no_orders(monkeypatch, orders=()):
+    """The orders eBay sends back, and the windows it was asked about."""
+    asked = []
 
-    def execute(self, verb, data):
-        self.sent = (verb, data)
-        if self.reply is not None:
-            return SimpleNamespace(dict=lambda: self.reply)
-        return SimpleNamespace(dict=lambda: {"OrderArray": {"Order": self.orders}})
+    def get_orders(created_from, created_to):
+        asked.append((created_from, created_to))
+        return list(orders)
 
-    def response_status(self):
-        return "Success"
+    monkeypatch.setattr(jobs.ebay_client, "get_orders", get_orders)
+    return asked
 
 
 def test_ebay_orders_looks_back_ten_days_unless_deep(run, monkeypatch):
-    api = _Api()
-    monkeypatch.setattr(jobs, "trading", lambda compatibility=None: api)
+    asked = _no_orders(monkeypatch)
 
     assert run("ebay-orders").exit_code == 0
-    shown = api.sent[1]
-    assert shown["CreateTimeFrom"] < shown["CreateTimeTo"]
-    ten = (shown["CreateTimeFrom"], shown["CreateTimeTo"])
+    assert asked[0][0] < asked[0][1]
+    ten = asked[0]
 
     result = run("ebay-orders", "--deep")
 
     assert result.exit_code == 0
     assert "Deep updating eBay orders..." in result.output
-    assert api.sent[1]["CreateTimeFrom"] < ten[0]
-    assert SyncRecord.last_finished(jobs.ORDERS_SYNC) is not None
+    assert asked[1][0] < ten[0]
 
 
-@pytest.mark.parametrize(
-    "reply",
-    [
-        {"OrderArray": None},
-        {},
-        {"OrderArray": {}},
-        {"OrderArray": {"Order": None}},
-        {"OrderArray": {"Order": []}},
-    ],
-)
-def test_ebay_orders_with_no_orders_in_the_window_finishes(run, monkeypatch, reply):
-    # eBay sends no OrderArray when nothing completed in the window; that is a
-    # quiet week, not a failure.
-    monkeypatch.setattr(jobs, "trading", lambda compatibility=None: _Api(reply=reply))
+def test_ebay_orders_with_no_orders_in_the_window_finishes(run, monkeypatch):
+    # A quiet week is not a failure.
+    _no_orders(monkeypatch)
     added = []
     monkeypatch.setattr(jobs, "add_ebay_order", added.append)
 
@@ -130,24 +110,11 @@ def test_ebay_orders_with_no_orders_in_the_window_finishes(run, monkeypatch, rep
     assert SyncRecord.last_finished(jobs.ORDERS_SYNC) is not None
 
 
-def test_ebay_orders_with_one_order_as_a_single_item_saves_it(run, monkeypatch):
-    order = {"OrderID": "27-1"}
-    reply = {"OrderArray": {"Order": order}}
-    monkeypatch.setattr(jobs, "trading", lambda compatibility=None: _Api(reply=reply))
-    added = []
-    monkeypatch.setattr(jobs, "add_ebay_order", added.append)
-
-    result = run("ebay-orders")
-
-    assert result.exit_code == 0
-    assert added == [order]
-
-
 def test_ebay_orders_not_connected_is_a_failure(run, monkeypatch):
-    def not_connected(compatibility=None):
+    def not_connected(created_from, created_to):
         raise OAuthError("Connect fbc to eBay first.")
 
-    monkeypatch.setattr(jobs, "trading", not_connected)
+    monkeypatch.setattr(jobs.ebay_client, "get_orders", not_connected)
 
     result = run("ebay-orders")
 
@@ -181,7 +148,7 @@ def test_a_command_refuses_while_the_same_sync_is_running(run, monkeypatch):
     assert "Discogs sync is already running." in result.output
     assert called == []
     # The orders sync is a different kind, so it isn't held up.
-    monkeypatch.setattr(jobs, "trading", lambda compatibility=None: _Api())
+    _no_orders(monkeypatch)
     assert run("ebay-orders").exit_code == 0
 
 

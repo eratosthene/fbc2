@@ -21,7 +21,9 @@ credentials. Copy `config.py.tpl` to start one, and fill in:
   after that release is deployed. Until then everything else keeps working and
   only the new feature says eBay refused. The release that added
   `sell.analytics.readonly` (listing views, #208) is one: press Connect eBay
-  again after it deploys.
+  again after it deploys. So is the one that added `sell.fulfillment.readonly`
+  (the eBay orders sync, #287); until it is pressed, **no new eBay orders are
+  saved**, so do it right after that release is deployed.
 - `TIMEZONE`: the timezone to show times in, as an IANA name such as
   `America/Chicago` (the default). Use the name, not "CST": it follows daylight
   saving. fbc stores UTC and only converts what it shows. The image carries

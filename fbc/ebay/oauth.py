@@ -51,8 +51,20 @@ TRADING_SCOPE = "https://api.ebay.com/oauth/api_scope"
 ANALYTICS_SCOPE = "https://api.ebay.com/oauth/api_scope/sell.analytics.readonly"
 
 
+# Reading orders and their shipping through the Fulfillment API (#287), which
+# replaces the Trading API's GetOrders. Until the owner presses Connect eBay
+# again, a saved refresh token lacks it, and only the orders sync fails.
+FULFILLMENT_SCOPE = "https://api.ebay.com/oauth/api_scope/sell.fulfillment.readonly"
+
+
 # What Connect eBay asks the seller to allow.
-CONSENT_SCOPES = [TRADING_SCOPE, MEDIA_SCOPE, FINANCES_SCOPE, ANALYTICS_SCOPE]
+CONSENT_SCOPES = [
+    TRADING_SCOPE,
+    MEDIA_SCOPE,
+    FINANCES_SCOPE,
+    ANALYTICS_SCOPE,
+    FULFILLMENT_SCOPE,
+]
 
 
 # The current OAuth access token for each scope and when it stops working.

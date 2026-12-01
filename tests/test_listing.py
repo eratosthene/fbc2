@@ -1094,6 +1094,7 @@ def test_consent_url_asks_for_every_scope_through_the_runame(app, monkeypatch):
                     oauth.MEDIA_SCOPE,
                     oauth.FINANCES_SCOPE,
                     oauth.ANALYTICS_SCOPE,
+                    oauth.FULFILLMENT_SCOPE,
                 ]
             )
         ],

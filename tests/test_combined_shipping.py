@@ -144,25 +144,17 @@ def test_order_sync_keeps_every_item_and_the_shipping_paid(app):
             }
         )
     payload = {
-        "OrderID": "O-1",
-        "Subtotal": {"value": "26.00"},
-        "BuyerUserID": "buyer42",
-        "CreatedTime": "2026-10-28T10:00:00.000Z",
-        "ShippingServiceSelected": {"ShippingServiceCost": {"value": "4.37"}},
-        "TransactionArray": {
-            "Transaction": [
-                {
-                    "Item": {"Title": "Record 111", "ItemID": "111"},
-                    "QuantityPurchased": "1",
-                    "TransactionPrice": {"value": "10.00"},
-                },
-                {
-                    "Item": {"Title": "Record 222", "ItemID": "222"},
-                    "QuantityPurchased": "2",
-                    "TransactionPrice": {"value": "8.00"},
-                },
-            ]
-        },
+        "order_id": "O-1",
+        "price": 26.0,
+        "buyer": "buyer42",
+        "created_time": datetime.datetime(2026, 10, 28, 10, 0),
+        "shipping": 4.37,
+        "carrier": None,
+        "tracking_number": None,
+        "items": [
+            {"listing_id": "111", "title": "Record 111", "quantity": 1, "price": 10.0},
+            {"listing_id": "222", "title": "Record 222", "quantity": 2, "price": 8.0},
+        ],
     }
 
     add_ebay_order(payload)
@@ -194,18 +186,16 @@ def test_order_sync_fills_in_items_on_an_order_it_already_had(app):
     )
     db.session.commit()
     payload = {
-        "OrderID": "O-1",
-        "Subtotal": {"value": "10.00"},
-        "BuyerUserID": "buyer42",
-        "CreatedTime": "2026-10-28T10:00:00.000Z",
-        "ShippingServiceSelected": {"ShippingServiceCost": {"value": "4.37"}},
-        # ebaysdk gives a lone transaction as a dict.
-        "TransactionArray": {
-            "Transaction": {
-                "Item": {"Title": "Record 111", "ItemID": "111"},
-                "TransactionPrice": {"value": "10.00"},
-            }
-        },
+        "order_id": "O-1",
+        "price": 10.0,
+        "buyer": "buyer42",
+        "created_time": datetime.datetime(2026, 10, 28, 10, 0),
+        "shipping": 4.37,
+        "carrier": None,
+        "tracking_number": None,
+        "items": [
+            {"listing_id": "111", "title": "Record 111", "quantity": 1, "price": 10.0}
+        ],
     }
 
     add_ebay_order(payload)
