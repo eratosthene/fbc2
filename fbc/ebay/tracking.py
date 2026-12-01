@@ -1,8 +1,8 @@
 """
 Shipment tracking for eBay Orders.
 
-eBay's GetOrders gives each order's tracking number and carrier (once the
-label is bought on eBay, or the seller uploads them), and that's all: it has
+eBay's Fulfillment API gives each order's tracking number and carrier (once
+the label is bought on eBay, or the seller uploads them), and that's all: it has
 no tracking events or delivered state. Those come only from the carrier, whose
 API needs its own account and keys (see "Shipment tracking" in
 docs/development.md). So fbc keeps the number and carrier and links to the
@@ -20,28 +20,18 @@ CARRIERS = {
 }
 
 
-def _as_list(value):
-    if value is None:
-        return []
-    return value if isinstance(value, list) else [value]
-
-
-def from_order(item):
+def from_fulfillments(fulfillments):
     """
-    (carrier, tracking number) from a GetOrders order, or (None, None) while
-    nothing has shipped. eBay puts them on each transaction's ShippingDetails
-    (older responses had them on the order's); an order of several items
-    usually ships in one package, so the first one found is used.
+    (carrier, tracking number) from an order's shipping fulfillments (the
+    Fulfillment API's shipmentTrackingNumber and shippingCarrierCode), or
+    (None, None) while nothing has shipped. An order of several items usually
+    ships in one package, so the first number found is used.
     """
-    details = list(_as_list(item.get("ShippingDetails")))
-    for t in _as_list((item.get("TransactionArray") or {}).get("Transaction")):
-        details.extend(_as_list(t.get("ShippingDetails")))
-    for d in details:
-        for tracking in _as_list(d.get("ShipmentTrackingDetails")):
-            number = (tracking.get("ShipmentTrackingNumber") or "").strip()
-            if number:
-                carrier = (tracking.get("ShippingCarrierUsed") or "").strip()
-                return carrier[:40] or None, number[:40]
+    for f in fulfillments or []:
+        number = (f.get("shipmentTrackingNumber") or "").strip()
+        if number:
+            carrier = (f.get("shippingCarrierCode") or "").strip()
+            return carrier[:40] or None, number[:40]
     return None, None
 
 

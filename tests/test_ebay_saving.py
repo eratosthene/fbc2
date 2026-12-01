@@ -62,16 +62,23 @@ def test_add_ebay_listing_is_idempotent_for_existing_item(app):
 
 
 def _ebay_order_payload(order_id="O-1", item_id="123456"):
+    """An order as fbc keeps it (what orders.from_ebay makes)."""
     return {
-        "OrderID": order_id,
-        "Subtotal": {"value": "19.99"},
-        "BuyerUserID": "buyer42",
-        "CreatedTime": "2024-01-16T10:00:00.000Z",
-        "TransactionArray": {
-            "Transaction": [
-                {"Item": {"Title": "A Fine Record", "ItemID": item_id}},
-            ]
-        },
+        "order_id": order_id,
+        "price": 19.99,
+        "shipping": None,
+        "buyer": "buyer42",
+        "created_time": datetime.datetime(2024, 1, 16, 10, 0),
+        "carrier": None,
+        "tracking_number": None,
+        "items": [
+            {
+                "listing_id": item_id,
+                "title": "A Fine Record",
+                "quantity": 1,
+                "price": 19.99,
+            }
+        ],
     }
 
 

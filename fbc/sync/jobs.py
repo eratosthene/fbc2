@@ -11,12 +11,11 @@ import datetime
 import logging
 from collections import namedtuple
 
-from ebaysdk.exception import ConnectionError
-
 from fbc.core import localtime
 from fbc.discogs import client as discogs_client
 from fbc.core import devmode
-from fbc.ebay.api import fetch_active_items, trading
+from fbc.ebay import client as ebay_client
+from fbc.ebay.api import fetch_active_items
 from fbc.ebay.oauth import OAuthError
 from fbc.discogs.saving import (
     add_discogs_release,
@@ -33,7 +32,7 @@ from fbc.ebay.listings import (
     relist_ebay_listing,
     save_renewals,
 )
-from fbc.ebay.orders import add_ebay_order
+from fbc.ebay.orders import add_ebay_order, from_ebay, is_sale, wants_tracking
 from fbc.ebay import insertions, traffic
 from fbc.sync import ending
 
@@ -271,36 +270,44 @@ def sync_ebay_listings():
     logger.info("eBay listings sync finished.")
 
 
-def _orders_in(resp):
+def _fulfillments(order, local, update):
     """
-    The orders in a GetOrders reply, as a list. When no order falls in the
-    window eBay sends no OrderArray, which the library gives as None, and a
-    lone order can come as one item, not a list of one.
+    The order's shipping fulfillments, to read its tracking, or None when
+    there's no need: nothing has shipped, or fbc already has the tracking and
+    this isn't an update. A failure to read them is logged and the order is
+    saved without tracking; the next sync tries again.
     """
-    orders = (resp.get("OrderArray") or {}).get("Order") or []
-    return [orders] if isinstance(orders, dict) else orders
+    if not wants_tracking(order):
+        return None
+    if local is not None and local.tracking_number and not update:
+        return None
+    try:
+        return ebay_client.get_shipping_fulfillments(order["orderId"])
+    except ebay_client.EbayError as e:
+        logger.error(str(e))
+        return None
 
 
-def _save_orders(update, api, response):
+def _save_orders(update, orders):
     from fbc import db
     from fbc.models.ebay import EbayOrder
 
-    logging.info("eBay response: " + api.response_status())
-    orders = _orders_in(response.dict())
+    orders = [o for o in orders if is_sale(o)]
     local_orders = db.session.query(EbayOrder).all()
     logger.info("Total orders: " + str(len(orders)))
     logger.info("Total local orders: " + str(len(local_orders)))
     for item in orders:
-        logger.info("Checking ebay: " + str(item["OrderID"]))
-        order = db.session.query(EbayOrder).filter_by(order_id=item["OrderID"]).first()
+        order_id = item["orderId"]
+        logger.info("Checking ebay: " + str(order_id))
+        order = db.session.query(EbayOrder).filter_by(order_id=order_id).first()
         if not order:
-            logger.info("Adding " + str(item["OrderID"]))
-            add_ebay_order(item)
+            logger.info("Adding " + str(order_id))
+            add_ebay_order(from_ebay(item, _fulfillments(item, None, update)))
         elif update or not order.items or not order.tracking_number:
             # Orders synced before fbc kept every item get them now, and
             # an order still without tracking checks whether it has some.
-            logger.info("Updating " + str(item["OrderID"]))
-            add_ebay_order(item)
+            logger.info("Updating " + str(order_id))
+            add_ebay_order(from_ebay(item, _fulfillments(item, order, update)))
 
 
 def sync_ebay_orders(update, days, message):
@@ -309,25 +316,15 @@ def sync_ebay_orders(update, days, message):
     logger.info(message)
     started = localtime.utcnow()
     try:
-        current_time = datetime.datetime.now() + datetime.timedelta(days=1)
-        start_time = current_time + datetime.timedelta(days=-days)
-        api = trading(compatibility=None)
-
-        response = api.execute(
-            "GetOrders",
-            {
-                "CreateTimeFrom": str(start_time)[0:19],
-                "CreateTimeTo": str(current_time)[0:19],
-                "OrderStatus": "Completed",
-            },
-        )
-        _save_orders(update, api, response)
+        # A day on, so an order made while the sync runs is in it.
+        current_time = started + datetime.timedelta(days=1)
+        start_time = current_time - datetime.timedelta(days=days)
+        _save_orders(update, ebay_client.get_orders(start_time, current_time))
     except OAuthError as e:
         logger.error(str(e))
         return
-    except ConnectionError as e:
-        logging.error(e)
-        logging.error(e.response.dict())
+    except ebay_client.EbayError as e:
+        logger.error(str(e))
         return
     _end_sold_elsewhere()
     SyncRecord.record_finished(ORDERS_SYNC, started)
