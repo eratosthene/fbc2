@@ -316,10 +316,8 @@ def sync_ebay_orders(update, days, message):
     logger.info(message)
     started = localtime.utcnow()
     try:
-        # A day on, so an order made while the sync runs is in it.
-        current_time = started + datetime.timedelta(days=1)
-        start_time = current_time - datetime.timedelta(days=days)
-        _save_orders(update, ebay_client.get_orders(start_time, current_time))
+        start_time = started - datetime.timedelta(days=days)
+        _save_orders(update, ebay_client.get_orders(start_time))
     except OAuthError as e:
         logger.error(str(e))
         return

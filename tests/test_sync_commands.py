@@ -74,8 +74,8 @@ def _no_orders(monkeypatch, orders=()):
     """The orders eBay sends back, and the windows it was asked about."""
     asked = []
 
-    def get_orders(created_from, created_to):
-        asked.append((created_from, created_to))
+    def get_orders(created_from):
+        asked.append(created_from)
         return list(orders)
 
     monkeypatch.setattr(jobs.ebay_client, "get_orders", get_orders)
@@ -86,14 +86,13 @@ def test_ebay_orders_looks_back_ten_days_unless_deep(run, monkeypatch):
     asked = _no_orders(monkeypatch)
 
     assert run("ebay-orders").exit_code == 0
-    assert asked[0][0] < asked[0][1]
     ten = asked[0]
 
     result = run("ebay-orders", "--deep")
 
     assert result.exit_code == 0
     assert "Deep updating eBay orders..." in result.output
-    assert asked[1][0] < ten[0]
+    assert asked[1] < ten
 
 
 def test_ebay_orders_with_no_orders_in_the_window_finishes(run, monkeypatch):
@@ -111,7 +110,7 @@ def test_ebay_orders_with_no_orders_in_the_window_finishes(run, monkeypatch):
 
 
 def test_ebay_orders_not_connected_is_a_failure(run, monkeypatch):
-    def not_connected(created_from, created_to):
+    def not_connected(created_from):
         raise OAuthError("Connect fbc to eBay first.")
 
     monkeypatch.setattr(jobs.ebay_client, "get_orders", not_connected)

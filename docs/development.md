@@ -487,8 +487,8 @@ anything that reads orders fake `fbc.ebay.client`; `tests/test_ebay_orders.py`
 is the one that fakes `requests`, to check the client itself.
 
 What the sync keeps from an order: only paid orders that weren't cancelled
-(`is_sale`); the subtotal, and shipping as delivery cost less any delivery
-discount; and for each line item its listing (`legacyItemId`) and the price of
+(`is_sale`); the subtotal less any price discount, and shipping as delivery
+cost less any delivery discount; and for each line item its listing (`legacyItemId`) and the price of
 one unit (eBay gives the line's whole cost). Order IDs are eBay's `orderId`,
 the same ID the Finances API uses.
 

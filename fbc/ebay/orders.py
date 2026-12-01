@@ -50,6 +50,19 @@ def _per_unit(line):
     return None if cost is None else round(cost / max(quantity, 1), 2)
 
 
+def _subtotal(order):
+    """
+    What the items cost the buyer: the subtotal less any price discount. The
+    Trading API's Subtotal was after discounts, and so is what fbc saved.
+    """
+    summary = order.get("pricingSummary") or {}
+    subtotal = _money(summary.get("priceSubtotal"))
+    if subtotal is None:
+        return None
+    # eBay gives a discount as a negative amount.
+    return round(subtotal + (_money(summary.get("priceDiscount")) or 0), 2)
+
+
 def _shipping(order):
     """What the buyer paid for shipping: the delivery cost less any discount."""
     summary = order.get("pricingSummary") or {}
@@ -87,7 +100,7 @@ def from_ebay(order, fulfillments=None):
         "order_id": order["orderId"],
         "created_time": _created_time(order["creationDate"]),
         "buyer": (order.get("buyer") or {}).get("username"),
-        "price": _money((order.get("pricingSummary") or {}).get("priceSubtotal")),
+        "price": _subtotal(order),
         "shipping": _shipping(order),
         "carrier": carrier,
         "tracking_number": number,
