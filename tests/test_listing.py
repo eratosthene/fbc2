@@ -753,33 +753,46 @@ def test_listing_details_without_policies_returns_what_would_be_copied(monkeypat
     assert summary["warnings"] == []
 
 
-def test_seller_profiles_reports_what_ebay_returned(monkeypatch):
-    resp = {
-        "Ack": "Success",
-        "SellerProfilePreferences": {
-            "SellerProfileOptedIn": "true",
-            "SupportedSellerProfiles": {
-                "SupportedSellerProfile": {
-                    "ProfileID": "111",
-                    "ProfileName": "Media Mail",
-                    "ProfileType": "SHIPPING",
-                }
-            },
-        },
-    }
+def test_seller_profiles_reads_the_account_apis_policies(monkeypatch):
+    from fbc.ebay import client
+
     monkeypatch.setattr(
-        api, "_call", lambda verb, data: (resp, summarize_response(resp))
+        client,
+        "get_business_policies",
+        lambda: {
+            "shipping": [{"fulfillmentPolicyId": "111", "name": "Media Mail"}],
+            "return": [{"returnPolicyId": "222", "name": "30 days"}],
+            "payment": [],
+        },
     )
 
-    profiles, _, details = api.seller_profiles()
+    profiles, summary, details = api.seller_profiles()
 
-    assert profiles["shipping"] == [("111", "Media Mail")]
-    assert details == {
-        "ack": "Success",
-        "returned_preferences": True,
-        "opted_in": "true",
-        "profile_count": 1,
+    assert profiles == {
+        "shipping": [("111", "Media Mail")],
+        "return": [("222", "30 days")],
+        "payment": [],
     }
+    assert summary["errors"] == []
+    assert details == {"profile_count": 2}
+
+
+@pytest.mark.parametrize("error", ["client", "oauth"])
+def test_seller_profiles_says_why_when_it_cannot_read_them(monkeypatch, error):
+    from fbc.ebay import client
+
+    def fails():
+        if error == "client":
+            raise client.EbayError("Reading shipping policies (HTTP 500): No.")
+        raise oauth.OAuthError("Connect fbc to eBay first.")
+
+    monkeypatch.setattr(client, "get_business_policies", fails)
+
+    profiles, summary, details = api.seller_profiles()
+
+    assert profiles == {"shipping": [], "return": [], "payment": []}
+    assert len(summary["errors"]) == 1
+    assert details == {}
 
 
 @pytest.fixture
@@ -1095,6 +1108,7 @@ def test_consent_url_asks_for_every_scope_through_the_runame(app, monkeypatch):
                     oauth.FINANCES_SCOPE,
                     oauth.ANALYTICS_SCOPE,
                     oauth.FULFILLMENT_SCOPE,
+                    oauth.ACCOUNT_SCOPE,
                 ]
             )
         ],

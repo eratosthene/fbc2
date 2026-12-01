@@ -296,30 +296,26 @@ def item_pictures(item_id):
 
 def seller_profiles():
     """
-    The seller's business policies from GetUserPreferences, as
+    The seller's business policies from eBay's Account API, as
     ({"shipping"/"return"/"payment": [(id, name), ...]}, summary, details).
-    `details` says what eBay sent back, for when the lists come back empty.
+    `summary` has the errors, as the Trading calls' do, and `details` says how
+    many policies eBay sent back, for when the lists come back empty.
     """
-    resp, summary = _call(
-        "GetUserPreferences", {"ShowSellerProfilePreferences": "true"}
-    )
+    from fbc.ebay import client
+
+    summary = _empty_summary()
     profiles = {"shipping": [], "return": [], "payment": []}
-    if resp is None:
+    try:
+        found = client.get_business_policies()
+    except (client.EbayError, oauth.OAuthError) as e:
+        summary["errors"].append(str(e))
         return profiles, summary, {}
-    logger.info("GetUserPreferences: " + json.dumps(resp, default=str))
-    prefs = resp.get("SellerProfilePreferences")
-    supported = ((prefs or {}).get("SupportedSellerProfiles") or {}).get(
-        "SupportedSellerProfile"
-    )
-    details = {
-        "ack": resp.get("Ack"),
-        "returned_preferences": prefs is not None,
-        "opted_in": (prefs or {}).get("SellerProfileOptedIn"),
-        "profile_count": len(_as_list(supported)),
+    id_keys = {
+        "shipping": "fulfillmentPolicyId",
+        "return": "returnPolicyId",
+        "payment": "paymentPolicyId",
     }
-    kinds = {"SHIPPING": "shipping", "RETURN_POLICY": "return", "PAYMENT": "payment"}
-    for p in _as_list(supported):
-        kind = kinds.get(p.get("ProfileType"))
-        if kind:
-            profiles[kind].append((p.get("ProfileID"), p.get("ProfileName")))
-    return profiles, summary, details
+    for kind, policies in found.items():
+        for p in policies:
+            profiles[kind].append((p.get(id_keys[kind]), p.get("name")))
+    return profiles, summary, {"profile_count": sum(len(v) for v in profiles.values())}

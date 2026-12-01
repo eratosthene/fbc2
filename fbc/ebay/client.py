@@ -27,6 +27,10 @@ logger = logging.getLogger()
 # other way round: it needs apiz (see finances.py).
 FULFILLMENT_URL = "https://api.ebay.com/sell/fulfillment/v1"
 
+# The Account API is on api.ebay.com in eBay's docs; a probe of the live
+# account checks it (see #287).
+ACCOUNT_URL = "https://api.ebay.com/sell/account/v1"
+
 # getOrders gives up to 200 orders a page.
 ORDERS_PAGE = 200
 
@@ -134,3 +138,28 @@ def get_shipping_fulfillments(order_id):
         "Reading shipping for order " + order_id,
     )
     return body.get("fulfillments") or []
+
+
+def get_business_policies():
+    """
+    The seller's business policies on eBay US, as eBay's Account API sends
+    them: {"shipping": [...], "return": [...], "payment": [...]}, each a list
+    of policies. A shipping (fulfillment) policy has fulfillmentPolicyId and
+    name, a return policy returnPolicyId and name, a payment policy
+    paymentPolicyId and name. An empty list when the account has none.
+    """
+    kinds = (
+        ("shipping", "fulfillment_policy", "fulfillmentPolicies"),
+        ("return", "return_policy", "returnPolicies"),
+        ("payment", "payment_policy", "paymentPolicies"),
+    )
+    found = {}
+    for kind, path, key in kinds:
+        body = _get(
+            oauth.ACCOUNT_SCOPE,
+            ACCOUNT_URL + "/" + path,
+            {"marketplace_id": "EBAY_US"},
+            "Reading " + kind + " policies",
+        )
+        found[kind] = body.get(key) or []
+    return found
