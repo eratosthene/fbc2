@@ -225,6 +225,26 @@ Units list: its Discogs release and master, its eBay Listing or List on eBay, it
 Discogs listing or List on Discogs, Pictures, and its Sales Receipt with that
 receipt's orders.
 
+### Price tags
+
+Print price tags for the boxes: Units list > select Units > **Print Price
+Tags**, or **Print Tag** on a Unit's page. Choose the first free label on the
+sheet (so a sheet that's partly used can be used up), then **Make PDF** and print
+it at actual size, not "fit to page". The labels are Avery 5161, 1" x 4", 20 to a
+sheet, for a laser printer.
+
+A tag has the Artist and Title from the Unit's Discogs Release (a Unit with no
+Release uses its own Artists and name), its Pressing, the Disc and Cover grades,
+its Retail Price, and the Release's first Genre if there is room. Long text is
+made smaller, then cut short. Only basic Latin letters print as they are; others
+lose their accents or print as "?". A tag with no Retail Price prints no price.
+
+The QR code holds a link to the Unit, `/u/<id>`, which opens the Unit's page
+after you sign in. Set `PUBLIC_URL` in `config.py` to the address a phone uses to
+reach the site, such as `https://fbc.example.com`, before you print: tags keep
+the link they were printed with, and without it the link is built from the
+address you had the page open at.
+
 ### Grades and notes
 
 A Unit has a grade and a note for each of its parts, and Extras:

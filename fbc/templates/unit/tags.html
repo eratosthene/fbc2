@@ -1,0 +1,39 @@
+{% extends "appbuilder/base.html" %}
+{% block content %}
+<h3>Price Tags</h3>
+{% if not units %}
+<div class="alert alert-info">No Units chosen. Select Units on the Units list and
+use the Print Price Tags action, or use Print Tag on a Unit's page.</div>
+{% else %}
+<p>{{ units|length }} tag{{ '' if units|length == 1 else 's' }}, on
+{{ sheets }} sheet{{ '' if sheets == 1 else 's' }} of Avery 5161 labels (1" x 4",
+{{ per_sheet }} to a sheet). Each has the Artist, Title, Pressing, grades, Retail
+Price and a QR code that opens the Unit.</p>
+{% if missing %}<div class="alert alert-warning">{{ missing }} id{{ '' if missing == 1 else 's' }}
+didn't match a Unit and {{ 'was' if missing == 1 else 'were' }} left out.
+Up to {{ max_units }} Units are printed at once.</div>{% endif %}
+<form method="get" action="{{ url_for('UnitTagsView.pdf') }}" target="_blank">
+  <input type="hidden" name="ids" value="{{ ids }}">
+  <p><b>First label</b>: to use up a sheet that's partly used, choose the first
+  free label on the sheet.</p>
+  <table class="table-condensed" style="margin-bottom: 15px">
+    {% for row in range(rows) %}
+    <tr>
+      {% for column in range(columns) %}
+      {% set n = row * columns + column + 1 %}
+      <td style="padding-right: 20px">
+        <label style="font-weight: normal">
+          <input type="radio" name="start" value="{{ n }}" {% if n == 1 %}checked{% endif %}>
+          {{ n }}
+        </label>
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </table>
+  <button class="btn btn-primary" type="submit">Make PDF</button>
+</form>
+<p class="text-muted" style="margin-top: 15px">Print it at actual size (100%), not
+"fit to page". Letters outside the basic Latin set print without accents, or as "?".</p>
+{% endif %}
+{% endblock %}

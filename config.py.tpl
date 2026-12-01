@@ -271,3 +271,10 @@ DISCOGS_SETTINGS = {
     'COLLECTION_FIELD_IDS': {'media': 1, 'sleeve': 2, 'dust_jacket': 4},
 }
 
+
+# The address of this site as a phone sees it, such as 'https://fbc.example.com'.
+# The QR codes on price tags hold links built from it (Units > Print Price Tags).
+# Without it, the address the page was opened at is used, which is wrong when
+# you open it on localhost or behind a proxy. Tags already printed keep the link
+# they were printed with.
+# PUBLIC_URL = ''
