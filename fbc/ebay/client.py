@@ -27,8 +27,8 @@ logger = logging.getLogger()
 # other way round: it needs apiz (see finances.py).
 FULFILLMENT_URL = "https://api.ebay.com/sell/fulfillment/v1"
 
-# The Account API is on api.ebay.com in eBay's docs; a probe of the live
-# account checks it (see #287).
+# The Account API is on api.ebay.com too; apiz.ebay.com answers it with 404
+# (2002). Checked against the live account on 2026-12-01 (see #287).
 ACCOUNT_URL = "https://api.ebay.com/sell/account/v1"
 
 # getOrders gives up to 200 orders a page.
