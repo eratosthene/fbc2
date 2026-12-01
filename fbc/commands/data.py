@@ -14,6 +14,7 @@ from flask_migrate import stamp, upgrade
 def setup_db():
     """Create a new database from the models, or migrate an existing one."""
     from fbc import SKIP_VIEWS, db
+    from fbc.models.sales import seed_payment_methods
 
     if SKIP_VIEWS:
         raise click.ClickException(
@@ -31,6 +32,8 @@ def setup_db():
         db.create_all()
         stamp()
         click.echo("Created a new database at the latest migration.")
+    # The migration seeds an old database; a new one is built from the models.
+    seed_payment_methods()
 
 
 @click.command("combine-receipts")

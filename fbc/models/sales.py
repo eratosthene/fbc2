@@ -13,6 +13,7 @@ from sqlalchemy import (
     Table,
     Text,
     false,
+    true,
 )
 from sqlalchemy.orm import relationship
 
@@ -22,6 +23,9 @@ FEE = "FEE"  # one of eBay's fees, taken out of a sale
 # Discogs's selling fee. Its API gives no payment processing fee, so this is
 # the only Discogs fee a receipt can show until Net Sold is corrected by hand.
 DISCOGS_FEE = "DISCOGS_SELLING_FEE"
+# What a payment method took out of an in-person sale (see PaymentMethod).
+PAYMENT_FEE = "PAYMENT_FEE"
+PAYMENT_FEE_LABEL = "Payment fee"
 MANUAL = "MANUAL"  # what's left when Net Sold differs from eBay's lines
 MANUAL_LABEL = "Manual adjustment"
 
@@ -30,6 +34,7 @@ CATEGORY_LABELS = {
     "sales": "Sales",
     "ebay_fees": "eBay fees",
     "discogs_fees": "Discogs fees",
+    "payment_fees": "Payment fees",
     "ad_fees": "Ad fees",
     "labels": "Shipping labels",
     "refunds": "Refunds",
@@ -40,6 +45,7 @@ CATEGORY_LABELS = {
 KIND_CATEGORIES = {
     "SALE": "sales",
     FEE: "ebay_fees",
+    PAYMENT_FEE: "payment_fees",
     "SHIPPING_LABEL": "labels",
     "REFUND": "refunds",
     "NON_SALE_CHARGE": "other_fees",
@@ -173,6 +179,63 @@ sales_receipt_discogs_order = Table(
 )
 
 
+# Seeded by the migration that adds the table, and by setup-db on a new
+# database: (name, fee percent, fixed fee). Cash and Zelle cost nothing; the
+# others start at no fee too, as the owner types in what each really charges.
+DEFAULT_PAYMENT_METHODS = [
+    ("Cash", 0.0, 0.0),
+    ("PayPal", 0.0, 0.0),
+    ("Venmo", 0.0, 0.0),
+    ("Cash App", 0.0, 0.0),
+    ("Zelle", 0.0, 0.0),
+]
+
+
+class PaymentMethod(Model):
+    """
+    A way a buyer can pay in person, and the fee it costs: a percent of the
+    sale plus a fixed amount, such as 2.29% + $0.09. A plain table: fbc
+    doesn't take the payment, it only works out the fee (SalesReceipt.
+    apply_payment_fee). Add a method here to take another system.
+    """
+
+    __tablename__ = "payment_method"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(50), nullable=False, unique=True)
+    fee_percent = Column(Float, nullable=False, default=0.0, server_default="0")
+    fixed_fee = Column(Float, nullable=False, default=0.0, server_default="0")
+    active = Column(Boolean, nullable=False, default=True, server_default=true())
+
+    def fee_for(self, amount):
+        """The fee on a sale of `amount`, to the cent."""
+        return round((amount or 0) * (self.fee_percent or 0) / 100, 2) + round(
+            self.fixed_fee or 0, 2
+        )
+
+    def fmt_fee(self):
+        parts = []
+        if self.fee_percent:
+            parts.append(f"{self.fee_percent:g}%")
+        if self.fixed_fee:
+            parts.append(fmt_money(self.fixed_fee))
+        return " + ".join(parts) or "none"
+
+    def __repr__(self):
+        return self.name or ""
+
+
+def seed_payment_methods():
+    """Add DEFAULT_PAYMENT_METHODS to an empty table. Returns how many."""
+    from fbc import db
+
+    if db.session.query(PaymentMethod.id).first() is not None:
+        return 0
+    for name, percent, fixed in DEFAULT_PAYMENT_METHODS:
+        db.session.add(PaymentMethod(name=name, fee_percent=percent, fixed_fee=fixed))
+    db.session.commit()
+    return len(DEFAULT_PAYMENT_METHODS)
+
+
 class SalesReceipt(Model):
     __tablename__ = "sales_receipt"
     id = Column(Integer, primary_key=True, autoincrement=True)
@@ -194,6 +257,14 @@ class SalesReceipt(Model):
     # Free text, for what the receipt can't say itself, such as "sold in
     # person to a friend" on one with no order.
     notes = Column(Text)
+    # How an in-person sale was paid, and the payment app's transaction ID.
+    payment_method_id = Column(
+        Integer, ForeignKey("payment_method.id", ondelete="SET NULL"), index=True
+    )
+    payment_method = relationship("PaymentMethod")
+    payment_reference = Column(String(100))
+    # The fee that really came off, when it differs from the method's.
+    payment_fee_override = Column(Float)
     # Hidden from the lists by default; see fbc/sales/archive.py.
     archived = Column(
         Boolean, nullable=False, default=False, server_default=false(), index=True
@@ -262,6 +333,54 @@ class SalesReceipt(Model):
         as shipping.order_earnings gives them), then balance them.
         """
         self.lines = [SalesReceiptLine(**line) for line in lines]
+        self.balance_lines()
+
+    def payment_fee(self):
+        """
+        The payment fee for this sale: the override, else the method's own
+        percent and fixed amount on Sold Price. 0 with no method.
+        """
+        if self.payment_fee_override is not None:
+            return round(self.payment_fee_override, 2)
+        if self.payment_method is None:
+            return 0.0
+        return round(self.payment_method.fee_for(self.sold_price), 2)
+
+    @staticmethod
+    def _own_sale_line(line):
+        """`line` if it's the sale line apply_payment_fee adds, else None."""
+        plain = line.kind == "SALE" and line.label == "Sale"
+        return line if plain and not line.transaction_id else None
+
+    def apply_payment_fee(self):
+        """
+        Save payment_fee() as a fee line, and move Net Sold by what it
+        changed since the last time, so Net Sold, typed in before the fee, is
+        right the first time and stays right when the method or fee is
+        edited. A fee of 0 leaves no line. A receipt with no lines gets a
+        sale line first, so the lines still add up to Net Sold.
+        """
+        old = -sum(line.amount for line in self.lines if line.kind == PAYMENT_FEE)
+        new = self.payment_fee()
+        self.lines = [line for line in self.lines if line.kind != PAYMENT_FEE]
+        if new:
+            if not self.lines and self.sold_price is not None:
+                self.lines.append(
+                    SalesReceiptLine(kind="SALE", label="Sale", amount=self.sold_price)
+                )
+            self.lines.append(
+                SalesReceiptLine(kind=PAYMENT_FEE, label=PAYMENT_FEE_LABEL, amount=-new)
+            )
+        elif all(
+            line.kind == MANUAL or line is self._own_sale_line(line)
+            for line in self.lines
+        ):
+            # Only what we added for the fee is left, so go back to none.
+            self.lines = []
+        if round(old, 2) != new:
+            base = self.net_sold if self.net_sold is not None else self.sold_price
+            if base is not None:
+                self.net_sold = round(base + old - new, 2)
         self.balance_lines()
 
     def balance_lines(self):

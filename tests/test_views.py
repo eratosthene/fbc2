@@ -181,6 +181,7 @@ def test_sales_menu_is_in_the_owners_order():
         "Other Items",
         "Ended Listings",
         "Description Template",
+        "Payment Methods",
     ]
 
 
