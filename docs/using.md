@@ -1290,6 +1290,29 @@ accountant.
 The home page takes expenses off the total net profit, with a total per
 category. Its total supply cost leaves out the Expenses on Purchase Orders.
 
+## Events
+
+An Event is one pop-up or show where you sell in person, under Supplies >
+Events. It has a name, a start date, an end date (the same day for a
+one-day Event; recurring Events are a new Event each time), an entry fee and
+a sales tax rate. There's no venue.
+
+- **Entry Fee.** Saving an Event with a fee makes an Expense in Fees, dated
+  on the start date and linked to the Event. Change the fee, the name or the
+  start date and the Expense follows; clear the fee and it goes. Deleting
+  the Event deletes it too. Edit the entry fee on the Event, not on the
+  Expense: the Event puts it back on its next save.
+- **Other costs.** An Expense has an optional Event field, for a cost that
+  belongs to one Event, like a table. Shared costs stay unlinked. Deleting
+  an Event keeps those Expenses, unlinked.
+- **Sales Tax Rate.** A percent you type in, like 8.25: the rate where the
+  Event is. A new Event starts with `EVENT_SALES_TAX_RATE` from `config.py`.
+  FBC doesn't look rates up. Sales tax is money you owe, so it's kept out of
+  sales and profit.
+- **Active.** One Event at a time can be marked Active. That's the one the
+  Point of Sale and tag scans will use. Marking an Event Active clears the
+  others.
+
 ## Reports
 
 The Reports menu shows money for a chosen period, where the home page shows

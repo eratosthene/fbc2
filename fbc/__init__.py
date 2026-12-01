@@ -73,6 +73,7 @@ if SKIP_VIEWS:
     for _model_module in (
         "discogs",
         "ebay",
+        "events",
         "expenses",
         "inventory",
         "other",

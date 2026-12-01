@@ -2,8 +2,20 @@ from flask import current_app
 from flask_appbuilder import Model
 from flask_appbuilder.models.decorators import renders
 
-from sqlalchemy import Column, Integer, String, Float, Date, ForeignKey, func
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Integer,
+    String,
+    Float,
+    Date,
+    ForeignKey,
+    func,
+)
 from sqlalchemy.orm import relationship
+
+# Expense.event names Event, which has to be mapped by the time Expense is used.
+import fbc.models.events  # noqa: F401
 
 # Expense.category: the key is stored, the label shown. EXPENSE_CATEGORIES in
 # config.py replaces this list. The labels follow Schedule C's lines, so a
@@ -106,6 +118,15 @@ class Expense(Model):
         index=True,
     )
     purchase_order = relationship("PurchaseOrder", back_populates="expenses")
+    # Belongs to one Event (a table fee, say). Shared costs stay unlinked.
+    event_id = Column(
+        Integer,
+        ForeignKey("event.id", ondelete="SET NULL"),
+        index=True,
+    )
+    event = relationship("Event", back_populates="expenses")
+    # The Event's entry fee, which the Event keeps in step.
+    event_fee = Column(Boolean, nullable=False, default=False)
 
     def work_out_mileage(self, rate=None):
         """
