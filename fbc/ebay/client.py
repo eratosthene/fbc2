@@ -21,7 +21,11 @@ from fbc.ebay import oauth
 
 logger = logging.getLogger()
 
-FULFILLMENT_URL = "https://apiz.ebay.com/sell/fulfillment/v1"
+# eBay's docs name apiz.ebay.com, but on the live account that host answers
+# every Fulfillment request with 404 "Resource not found" (2002), and
+# api.ebay.com answers them (checked 2026-12-01). The Finances API is the
+# other way round: it needs apiz (see finances.py).
+FULFILLMENT_URL = "https://api.ebay.com/sell/fulfillment/v1"
 
 # getOrders gives up to 200 orders a page.
 ORDERS_PAGE = 200
@@ -84,10 +88,10 @@ def get_orders(created_from):
     buyer, lineItems, pricingSummary...), reading page after page. Nothing is
     filtered: paid and unpaid, cancelled or not.
 
-    The filter has no end time: eBay refuses an end in the future, and an
-    open end is allowed. The query is written out as eBay's example has it,
-    with only [ and ] percent-encoded; letting requests encode the ":" in
-    "creationdate:" is a guess at what its gateway accepts.
+    The filter has no end time: eBay's docs allow an open end, and say an end
+    in the future is refused. The query is written out as eBay's example has
+    it, with only [ and ] percent-encoded, which is the form that was checked
+    against the live account.
     """
     orders = []
     offset = 0

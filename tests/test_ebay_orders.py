@@ -133,7 +133,7 @@ def test_get_orders_asks_for_the_scope_and_everything_since(app, monkeypatch):
     assert [o["orderId"] for o in orders] == ["12-34567-89012"]
     assert fake.scopes == [oauth.FULFILLMENT_SCOPE]
     url, params = fake.calls[0]
-    assert url == "https://apiz.ebay.com/sell/fulfillment/v1/order"
+    assert url == "https://api.ebay.com/sell/fulfillment/v1/order"
     # No end time: eBay refuses one in the future.
     assert params["filter"] == "creationdate:[2026-10-28T10:00:00.000Z..]"
 
@@ -144,7 +144,7 @@ def test_get_orders_writes_the_query_as_ebays_example_does(app, monkeypatch):
     client.get_orders(WHEN)
 
     assert fake.sent == [
-        "https://apiz.ebay.com/sell/fulfillment/v1/order"
+        "https://api.ebay.com/sell/fulfillment/v1/order"
         "?filter=creationdate:%5B2026-10-28T10:00:00.000Z..%5D&limit=200&offset=0"
     ]
 
@@ -330,7 +330,7 @@ def test_the_sync_reads_shipping_only_for_orders_that_need_it(app, monkeypatch):
     _sync()
     urls = [u for u, _ in fake.calls if u.endswith("/shipping_fulfillment")]
     assert urls == [
-        "https://apiz.ebay.com/sell/fulfillment/v1/order/SHIPPED/shipping_fulfillment"
+        "https://api.ebay.com/sell/fulfillment/v1/order/SHIPPED/shipping_fulfillment"
     ]
 
     # An order that has its tracking isn't asked about again, unless updating.
