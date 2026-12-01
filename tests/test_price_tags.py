@@ -4,7 +4,6 @@ import re
 
 import pytest
 from auth import signed_in_client
-from fpdf import FPDF
 
 import fbc
 from fbc.models.discogs import Artist, DiscogsRelease, Genre
@@ -90,15 +89,20 @@ def test_several_artists_are_joined(app):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
-    [("Björk", "Björk"), ("Łódź", "Lódz"), ("日本", "??"), ("Sigur Rós", "Sigur Rós")],
+    "text",
+    ["Björk", "Łódź", "Борис Гребенщиков", "Μίκης Θεοδωράκης", "Lemonade — “Édition”"],
 )
-def test_latin1_keeps_what_helvetica_prints(text, expected):
-    assert tags.latin1(text) == expected
+def test_the_font_prints_latin_greek_and_cyrillic(text):
+    assert tags.printable(text) == text
+
+
+def test_what_the_font_hasnt_got_prints_as_a_question_mark():
+    assert tags.printable("Sigur 日本 Rós") == "Sigur ?? Rós"
+    assert tags.printable(None) == ""
 
 
 def test_fit_shrinks_then_cuts_short():
-    pdf = FPDF(unit="pt")
+    pdf = tags.new_pdf()
     pdf.add_page()
 
     assert tags._fit(pdf, "Short", 200, 10) == "Short"
@@ -143,6 +147,14 @@ def test_pdf_has_a_page_per_twenty_labels(app):
     assert _pages(two) == 2
     # Starting on the last label leaves room for one, so the second spills over.
     assert _pages(pushed) == 2
+
+
+def test_pdf_embeds_the_font_and_draws_greek_and_cyrillic(app):
+    tag = tags.Tag("Μίκης Θεοδωράκης", "Радио Африка", "GR 1964", "Folk", "", "$1", "u")
+
+    pdf = tags.sheets_pdf([tag])
+
+    assert b"NotoSans" in pdf and b"Helvetica" not in pdf
 
 
 def test_pdf_with_long_and_odd_text_still_draws(app):

@@ -6,9 +6,10 @@ own Unit names are for their own use), the Pressing, the Disc and Cover grades,
 the Retail Price, the Release's first Genre if there is room, and a QR code.
 The QR code is a link to the Unit (the `/u/<id>` route, fbc/views/tags.py).
 
-The PDF is drawn with fpdf2's built-in Helvetica, so only Latin-1 letters print
-as they are; others lose their accents, or become "?". The QR code is drawn
-as squares, so it stays sharp at any print resolution.
+The PDF is drawn in Noto Sans (fonts/, SIL Open Font License), which covers
+Latin, Greek and Cyrillic; a character it hasn't got, such as Japanese, prints
+as "?". The QR code is drawn as squares, so it stays sharp at any print
+resolution.
 
 The layout is the constants below and `_draw_label`; another label size would
 be a change to those.
@@ -16,9 +17,11 @@ be a change to those.
 
 import dataclasses
 import re
-import unicodedata
+import functools
+import pathlib
 
 import segno
+from fontTools.ttLib import TTFont
 from fpdf import FPDF
 
 from fbc.ebay import vocab
@@ -43,7 +46,11 @@ PADDING = 5
 QR_SIZE = 62  # the code with its quiet zone, so it can't touch the text
 QR_QUIET = 2  # modules of quiet zone on each side
 
-FONT = "Helvetica"
+FONT = "Noto"
+FONT_FILES = {
+    "": pathlib.Path(__file__).parent / "fonts" / "NotoSans-Regular.ttf",
+    "B": pathlib.Path(__file__).parent / "fonts" / "NotoSans-Bold.ttf",
+}
 MIN_SIZE = 5.5
 
 # Discogs tells artists with the same name apart by "(2)" after the name.
@@ -114,24 +121,25 @@ def tag_for(unit, url):
     )
 
 
-# Letters that don't split into a letter and an accent.
-LOOKALIKES = {"Ł": "L", "ł": "l", "Đ": "D", "đ": "d", "Ħ": "H", "ħ": "h", "ı": "i"}
+@functools.cache
+def _glyphs():
+    """The characters the regular font has a glyph for."""
+    with TTFont(FONT_FILES[""]) as font:
+        return frozenset(font.getBestCmap())
 
 
-def latin1(text):
-    """`text` with what Helvetica can't print swapped for something it can."""
-    out = []
-    for char in text or "":
-        try:
-            char.encode("latin-1")
-            out.append(char)
-            continue
-        except UnicodeEncodeError:
-            pass
-        plain = unicodedata.normalize("NFKD", LOOKALIKES.get(char, char))
-        plain = "".join(c for c in plain if c.isascii())
-        out.append(plain or "?")
-    return "".join(out)
+def printable(text):
+    """`text` with each character the font hasn't got swapped for "?"."""
+    glyphs = _glyphs()
+    return "".join(c if ord(c) in glyphs else "?" for c in text or "")
+
+
+def new_pdf(**kwargs):
+    """An fpdf2 document in points with the tag fonts loaded."""
+    pdf = FPDF(unit="pt", **kwargs)
+    for style, path in FONT_FILES.items():
+        pdf.add_font(FONT, style, str(path))
+    return pdf
 
 
 def _fit(pdf, text, width, size, bold=False, minimum=MIN_SIZE):
@@ -140,7 +148,7 @@ def _fit(pdf, text, width, size, bold=False, minimum=MIN_SIZE):
     puts `text` in `width`, and return the text, cut short with "..." if it
     still doesn't fit.
     """
-    text = latin1(text)
+    text = printable(text)
     style = "B" if bold else ""
     while True:
         pdf.set_font(FONT, style, size)
@@ -191,7 +199,7 @@ def _draw_label(pdf, x, y, tag):
     if tag.genre:
         both = (line + "  |  " if line else "") + tag.genre
         pdf.set_font(FONT, "", 7.5)
-        if pdf.get_string_width(latin1(both)) <= width:
+        if pdf.get_string_width(printable(both)) <= width:
             line = both
     _text(pdf, left, y + 31, line, width, 7.5)
     price_width = 0
@@ -226,7 +234,7 @@ def sheets_pdf(tags, start=1):
     position `start` (1 to 20, across then down) of the first sheet, for a
     sheet that's partly used; later sheets start at the top.
     """
-    pdf = FPDF(unit="pt", format=(PAGE_WIDTH, PAGE_HEIGHT))
+    pdf = new_pdf(format=(PAGE_WIDTH, PAGE_HEIGHT))
     pdf.set_auto_page_break(False)
     pdf.set_margins(0, 0, 0)
     pdf.set_title("Price tags")

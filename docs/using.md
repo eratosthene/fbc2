@@ -236,8 +236,8 @@ sheet, for a laser printer.
 A tag has the Artist and Title from the Unit's Discogs Release (a Unit with no
 Release uses its own Artists and name), its Pressing, the Disc and Cover grades
 as letters only ("VG+", and "NM" for "NM or M-"), its Retail Price, and the Release's first Genre if there is room. Long text is
-made smaller, then cut short. Only basic Latin letters print as they are; others
-lose their accents or print as "?". A tag with no Retail Price prints no price.
+made smaller, then cut short. The font is Noto Sans, so Latin, Greek
+and Cyrillic letters print as they are; others, such as Japanese, print as "?". A tag with no Retail Price prints no price.
 
 The QR code holds a link to the Unit, `/u/<id>`, which opens the Unit's page
 after you sign in. Set `PUBLIC_URL` in `config.py` to the address a phone uses to
