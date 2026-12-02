@@ -223,7 +223,7 @@ class SalesReceiptModelView(ArchivableViewMixin, CustomModelView):
             ] + table["discogs_orders"]
 
     def _init_forms(self):
-        super(CustomModelView, self)._init_forms()
+        super()._init_forms()
         self.add_form = type("CustomForm", (CustomForm, self.add_form), {})
 
     def pre_add(self, item):

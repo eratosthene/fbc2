@@ -74,6 +74,8 @@ class EbayDraftModelView(CustomModelView):
         "item_specifics",
         "ebay_listing",
     ]
+    # The price and weight get a number keypad on a phone.
+    input_modes = {"price": "decimal", "weight_oz": "numeric"}
     edit_columns = [
         "title",
         "price",

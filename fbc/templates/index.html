@@ -24,23 +24,23 @@
   </div>
   {% endif %}
   {% if task_total %}
-  <div class="alert alert-info">
+  <div class="alert alert-info todo-list">
     <strong>To do:</strong>
-    {% if tasks.orders %}<a href="{{ url_for('OrdersToShipView.list') }}">{{ tasks.orders }}
+    {% if tasks.orders %}<a class="todo-task" href="{{ url_for('OrdersToShipView.list') }}">{{ tasks.orders }}
       eBay order{{ "" if tasks.orders == 1 else "s" }} to ship</a>{% endif %}
-    {% if tasks.discogs_orders %}<a href="{{ url_for('DiscogsOrdersToShipView.list') }}">{{ tasks.discogs_orders }}
+    {% if tasks.discogs_orders %}<a class="todo-task" href="{{ url_for('DiscogsOrdersToShipView.list') }}">{{ tasks.discogs_orders }}
       Discogs order{{ "" if tasks.discogs_orders == 1 else "s" }} to ship</a>{% endif %}
-    {% if tasks.releases %}<a href="{{ url_for('ReleasesNeedingUnitsView.list') }}">{{ tasks.releases }}
+    {% if tasks.releases %}<a class="todo-task" href="{{ url_for('ReleasesNeedingUnitsView.list') }}">{{ tasks.releases }}
       Discogs release{{ "" if tasks.releases == 1 else "s" }} that need a Unit</a>{% endif %}
-    {% if tasks.units %}<a href="{{ url_for('UnitsNeedingDraftsView.list') }}">{{ tasks.units }}
+    {% if tasks.units %}<a class="todo-task" href="{{ url_for('UnitsNeedingDraftsView.list') }}">{{ tasks.units }}
       Unit{{ "" if tasks.units == 1 else "s" }} that need an eBay Draft</a>{% endif %}
-    {% if tasks.drafts %}<a href="{{ url_for('EbayDraftModelView.list', _flt_3_status='draft') }}">{{ tasks.drafts }}
+    {% if tasks.drafts %}<a class="todo-task" href="{{ url_for('EbayDraftModelView.list', _flt_3_status='draft') }}">{{ tasks.drafts }}
       eBay Draft{{ "" if tasks.drafts == 1 else "s" }} to list</a>{% endif %}
-    {% if tasks.parked %}<a href="{{ url_for('ParkedListingsView.list') }}">{{ tasks.parked }}
+    {% if tasks.parked %}<a class="todo-task" href="{{ url_for('ParkedListingsView.list') }}">{{ tasks.parked }}
       parked listing{{ "" if tasks.parked == 1 else "s" }}</a>{% endif %}
-    {% if tasks.discogs_units %}<a href="{{ url_for('UnitsNeedingDiscogsDraftsView.list') }}">{{ tasks.discogs_units }}
+    {% if tasks.discogs_units %}<a class="todo-task" href="{{ url_for('UnitsNeedingDiscogsDraftsView.list') }}">{{ tasks.discogs_units }}
       Unit{{ "" if tasks.discogs_units == 1 else "s" }} that need a Discogs Draft</a>{% endif %}
-    {% if tasks.discogs_drafts %}<a href="{{ url_for('DiscogsListingModelView.list', _flt_3_status='Draft', _flt_1_ended='y') }}">{{ tasks.discogs_drafts }}
+    {% if tasks.discogs_drafts %}<a class="todo-task" href="{{ url_for('DiscogsListingModelView.list', _flt_3_status='Draft', _flt_1_ended='y') }}">{{ tasks.discogs_drafts }}
       Discogs Draft{{ "" if tasks.discogs_drafts == 1 else "s" }} to list</a>{% endif %}
   </div>
   {% endif %}

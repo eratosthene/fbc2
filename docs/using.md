@@ -1371,6 +1371,14 @@ version. Tap to refresh" the next time the app is opened. Nothing reloads until
 you tap it, so a page you are in the middle of isn't replaced. Tap it when
 you're ready.
 
+### Add and Edit forms on a phone
+
+On a narrow screen each row of an Add or Edit form is stacked, with its label
+above the field, so every field is the width of the screen. Price fields (a
+Unit's retail and sold price, an eBay Draft's price) and the draft's weight
+bring up a number keypad. Other number fields keep the full keyboard, because
+the iPhone's number keypad has no minus sign.
+
 ## Point of Sale
 
 Sales > Point of Sale is the screen for the table, built for a phone or tablet.
