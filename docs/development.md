@@ -754,8 +754,6 @@ localhost) and shows the "New version" bar.
   the cache only fills in without signal. Each restart is a new version, so
   the bar appears after one. To see the deploy behaviour (cache first), set
   `FBC_REVISION=anything` in the environment.
-  `docker/compose.nas-dev.yml` blanks it, so the NAS dev copy always shows
-  edits at once, whatever `docker/.env` says.
 - The icons are in `fbc/static/img/`. `dev-scripts/make_icons.py` makes them
   from the name; to use a logo, replace the four files with ones of the same
   names and sizes (192, 512, maskable 512 and the 180 px Apple icon).
