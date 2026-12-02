@@ -1,5 +1,6 @@
 import io
 import zipfile
+from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
@@ -58,7 +59,13 @@ def test_the_page_shows_each_picture_full_size_under_its_real_name(client, unit)
     assert 'src="%s"' % _path(unit, 1) in html
     # Thumbnails would upload thumbnails.
     assert "img-thumbnail" not in html and "img-responsive" not in html
-    assert "max-width: none" in html
+    # Real size on a computer: the stylesheet lifts the width limit, and only
+    # a phone's media query puts it back.
+    assert 'class="picture-full"' in html
+    css = (
+        Path(__file__).resolve().parent.parent / "fbc/static/css/fbc.css"
+    ).read_text()
+    assert ".picture-full { max-width: none; }" in css
     assert "Download all (zip)" in html
     assert "from red.jpg" in html
 
@@ -320,3 +327,50 @@ def test_dropping_ebay_draft_pictures_keeps_the_rest_of_the_row():
         assert "pictures" in [
             c["name"] for c in sa.inspect(conn).get_columns("ebay_draft")
         ]
+
+
+def test_delete_all_removes_every_picture_and_its_files(client, unit):
+    pictures = _add(unit, "red", "blue", "green")
+    gone = [f for p in pictures for f in (store.path(p), store.original_path(p))]
+
+    response = client.post("/unitpictures/clear/%d" % unit.id, follow_redirects=True)
+
+    assert store.for_unit(unit) == []
+    assert not any(f.exists() for f in gone)
+    assert "Deleted 3 pictures." in response.get_data(as_text=True)
+
+
+def test_delete_all_leaves_other_units_alone(client, unit):
+    from fbc.models.inventory import Unit
+
+    other = Unit(name="Other", unit_type="LP", pressing="1st")
+    fbc.db.session.add(other)
+    fbc.db.session.commit()
+    _add(other, "red")
+    _add(unit, "blue")
+
+    client.post("/unitpictures/clear/%d" % unit.id)
+
+    assert store.for_unit(unit) == []
+    assert len(store.for_unit(other)) == 1
+
+
+def test_delete_all_with_no_pictures_says_so(client, unit):
+    response = client.post("/unitpictures/clear/%d" % unit.id, follow_redirects=True)
+
+    assert "Deleted 0 pictures." in response.get_data(as_text=True)
+
+
+def test_the_page_confirms_before_deleting_and_says_how_many(client, unit):
+    _add(unit, "red", "blue")
+
+    html = client.get("/unitpictures/show/%d" % unit.id).get_data(as_text=True)
+
+    assert "Delete all 2 pictures of this Unit" in html
+    assert "Remove unit-%d-1.jpg from this Unit" % unit.id in html
+
+
+def test_the_page_has_no_delete_all_button_without_pictures(client, unit):
+    html = client.get("/unitpictures/show/%d" % unit.id).get_data(as_text=True)
+
+    assert "Delete all pictures" not in html

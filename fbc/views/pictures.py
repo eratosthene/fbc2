@@ -86,6 +86,25 @@ class UnitPicturesView(BaseView):
         db.session.commit()
         return self._back(unit)
 
+    @expose("/clear/<int:pk>", methods=["POST"])
+    @has_access
+    def clear(self, pk):
+        """Delete all of a Unit's pictures, to start again with newer ones."""
+        from fbc import db
+
+        unit = self._unit(pk)
+        try:
+            count = store.remove_all(unit)
+        except store.NotConfigured as e:
+            flash(str(e), "danger")
+            return self._back(unit)
+        db.session.commit()
+        flash(
+            "Deleted %d picture%s." % (count, "" if count == 1 else "s"),
+            "success" if count else "warning",
+        )
+        return self._back(unit)
+
     @expose("/rotate/<int:pk>/<int:index>/<direction>", methods=["POST"])
     @has_access
     def rotate(self, pk, index, direction):

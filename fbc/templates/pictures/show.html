@@ -28,6 +28,15 @@ from this page onto it, or download them all and drag the files from a folder:</
   <button class="btn btn-primary" disabled>Download all (zip)</button>
   {% endif %}
 </p>
+{% if pictures %}
+<h4>Replacing the pictures</h4>
+<form method="post" action="{{ url_for('UnitPicturesView.clear', pk=unit.id) }}"
+  onsubmit="return confirm('Delete all {{ pictures|length }} picture{{ '' if pictures|length == 1 else 's' }} of this Unit, for every marketplace? This can\'t be undone.')">
+  <button class="btn btn-danger picture-button">Delete all pictures</button>
+  Then add the newer ones below. A live eBay listing keeps its pictures until you revise them.
+</form>
+{% endif %}
+
 <p class="text-muted">Each picture below is shown at its real size, the right way
 up, under the name it downloads with. Dragging a picture straight onto Discogs's
 Add Photos works in Chrome but not in Firefox (Safari hasn't been tried). In
@@ -37,27 +46,28 @@ them with Add Photos.</p>
 {% for picture in pictures %}
 {% set file_name = name(unit.id, picture.position) %}
 {% set file_url = url_for('UnitPicturesView.file', pk=unit.id, filename=file_name) %}
-<div style="margin-bottom: 25px">
+<div class="picture-block" style="margin-bottom: 25px">
   <p>
     <strong>{{ file_name }}</strong>{% if loop.first %} (main){% endif %}
     {% if picture.upload_name %}<span class="text-muted">from {{ picture.upload_name }}</span>{% endif %}
   </p>
-  <div style="overflow: auto; max-width: 100%">
-    <a href="{{ file_url }}"><img src="{{ file_url }}" alt="{{ file_name }}" style="max-width: none"></a>
+  <div class="picture-frame">
+    <a href="{{ file_url }}"><img src="{{ file_url }}" alt="{{ file_name }}" class="picture-full"></a>
   </div>
   <form method="post" action="{{ url_for('UnitPicturesView.picture', pk=unit.id, index=loop.index0, action='first') }}" style="display: inline">
-    <button class="btn btn-xs btn-default" {% if loop.first %}disabled{% endif %}>Make main</button>
+    <button class="btn btn-xs btn-default picture-button" {% if loop.first %}disabled{% endif %}>Make main</button>
   </form>
   {% set picture_index = loop.index0 %}
   {% for direction, label in (("left", "Rotate left"), ("right", "Rotate right")) %}
   <form method="post" action="{{ url_for('UnitPicturesView.rotate', pk=unit.id, index=picture_index, direction=direction) }}" style="display: inline">
-    <button class="btn btn-xs btn-default">{{ label }}</button>
+    <button class="btn btn-xs btn-default picture-button">{{ label }}</button>
   </form>
   {% endfor %}
-  <form method="post" action="{{ url_for('UnitPicturesView.picture', pk=unit.id, index=loop.index0, action='remove') }}" style="display: inline">
-    <button class="btn btn-xs btn-danger" title="Deletes it from the Unit, for every marketplace.">Remove</button>
+  <form method="post" action="{{ url_for('UnitPicturesView.picture', pk=unit.id, index=loop.index0, action='remove') }}" style="display: inline"
+    onsubmit="return confirm('Remove {{ file_name }} from this Unit, for every marketplace?')">
+    <button class="btn btn-xs btn-danger picture-button" title="Deletes it from the Unit, for every marketplace.">Remove</button>
   </form>
-  <a class="btn btn-xs btn-default" href="{{ file_url }}" download="{{ file_name }}">Download</a>
+  <a class="btn btn-xs btn-default picture-button" href="{{ file_url }}" download="{{ file_name }}">Download</a>
 </div>
 {% else %}
 <p>No pictures yet.</p>
