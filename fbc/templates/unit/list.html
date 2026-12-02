@@ -1,0 +1,23 @@
+{% extends "crud/list.html" %}
+{# The Units list, with a search box above the Search panel so a quick look-up
+   doesn't mean opening it. static/js/typeahead.js fills the results. #}
+{% block list_search %}
+<div id="typeahead" class="well typeahead" data-url="{{ typeahead_url }}">
+  <div class="row">
+    <div class="col-xs-12 col-sm-8">
+      <input type="search" id="typeahead-q" class="form-control input-lg"
+        placeholder="Find a Unit by artist or title" autocomplete="off"
+        autocapitalize="off" enterkeyhint="search">
+    </div>
+    <div class="col-xs-12 col-sm-4 typeahead-box">
+      <select id="typeahead-box" class="form-control input-lg">
+        <option value="">Any Storage Box</option>
+        {% for box in storage_boxes %}<option value="{{ box.id }}">{{ box.name }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  <div id="typeahead-results" class="list-group typeahead-results"></div>
+</div>
+<script src="{{ url_for('static', filename='js/typeahead.js') }}" nonce="{{ baselib.get_nonce() }}"></script>
+{{ super() }}
+{% endblock %}

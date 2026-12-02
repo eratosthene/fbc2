@@ -1,17 +1,17 @@
 from fbc.sales.archive import ArchivableViewMixin
 from fbc.core.forms import CustomModelView
-from flask import flash, redirect, render_template, request, url_for
+from flask import flash, jsonify, redirect, render_template, request, url_for
 from flask_appbuilder import expose
 from flask_appbuilder.actions import action
 from flask_appbuilder.security.decorators import has_access
-from fbc.sales import pricing
+from fbc.sales import pos, pricing
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, Select2Widget
 from flask_appbuilder.models.filters import BaseFilter
 from flask_appbuilder.models.sqla.interface import SQLAInterface
 from sqlalchemy import exists
 from wtforms import SelectField
 
-from fbc.models.inventory import PurchaseLot, StorageBox, Unit
+from fbc.models.inventory import PurchaseLot, StorageBox, Unit, match_words
 from fbc.models.supplies import ADDING_UNIT
 from fbc.core.forms import CustomForm
 from fbc.sales.widgets import SuppliesUsedField
@@ -252,6 +252,7 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
     add_exclude_columns = ["archived", "sold_price"]
     add_form_extra_fields = UNIT_ADD_FORM_EXTRA_FIELDS
     add_template = "pricing/add_unit.html"
+    list_template = "unit/list.html"
     edit_template = "unit/edit.html"
     show_template = "unit/show.html"
     edit_form_extra_fields = UNIT_FORM_EXTRA_FIELDS
@@ -259,6 +260,13 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
     def render_template(self, template, **kwargs):
         # The Price Research block loads from pricing() below.
         kwargs.setdefault("pricing_endpoint", self.endpoint + ".pricing")
+        if template == self.list_template:
+            # The search box above the Search panel (static/js/typeahead.js).
+            kwargs.setdefault("typeahead_url", url_for(self.endpoint + ".typeahead"))
+            kwargs.setdefault(
+                "storage_boxes",
+                self.datamodel.session.query(StorageBox).order_by(StorageBox.name),
+            )
         return super().render_template(template, **kwargs)
 
     @action(
@@ -274,6 +282,38 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
             items = [items]
         ids = ",".join(str(unit.id) for unit in items)
         return redirect(url_for("UnitTagsView.index", ids=ids))
+
+    @expose("/typeahead")
+    @has_access
+    def typeahead(self):
+        """
+        The Units the list's search box finds as you type: any Unit, sold or
+        not, whose artist, title or name has each word, optionally in one
+        Storage Box. Each card has the link to its page.
+        """
+        box = request.args.get("box", "")
+        text = request.args.get("q", "")
+        if not text.split() and not box.isdigit():
+            return jsonify(units=[])
+        query = self.datamodel.session.query(Unit)
+        if box.isdigit():
+            query = query.filter(Unit.storage_box_id == int(box))
+        units = (
+            match_words(query, text)
+            .order_by(Unit.name, Unit.id)
+            .limit(pos.MAX_RESULTS)
+            .all()
+        )
+        return jsonify(
+            units=[
+                dict(
+                    pos.unit_card(unit),
+                    sold=bool(unit.sold or unit.sales_receipt_id),
+                    url=url_for(self.endpoint + ".show", pk=unit.id),
+                )
+                for unit in units
+            ]
+        )
 
     @expose("/pricing")
     @has_access
