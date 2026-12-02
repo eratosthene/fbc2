@@ -26,7 +26,8 @@ file is what they don't say.
   commands and adds every view and menu entry **at import time**, from the
   top-level `config` module. The commands are in `fbc/commands/`
   (`register.py` attaches them), the menu in `fbc/views/menu.py`.
-- `fbc/core/`: settings, `devmode`, `localtime`, price formatting, the base
+- `fbc/core/`: settings, `devmode`, `localtime`, `pwa` (the manifest, service
+  worker and static-file versions), price formatting, the base
   form and view classes and the widgets. It imports nothing from the other
   areas. The areas are packages, lowest layer first: `core`, `models`, `ebay`
   and `discogs`, `sync`, `sales`, `views`, then `commands`; a module imports only from its

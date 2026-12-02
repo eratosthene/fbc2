@@ -729,6 +729,49 @@ installability. What needs the phone: installing to the home screen, the
 camera, how the iPhone behaves (Safari clears site data for an app not
 opened for a while), and weak signal.
 
+### The installable shell
+
+`fbc/core/pwa.py` makes the site installable (#298): a manifest
+(`/manifest.webmanifest`), a service worker (`/service-worker.js`, from the
+template `fbc/templates/pwa/service-worker.js`) and a plain `/offline` page.
+They are ordinary Flask routes, so they need no sign-in, and hold nothing from
+the database. `fbc/templates/layout.html` links them on every page, and
+`fbc/static/js/pwa.js` registers the worker where it works (HTTPS or
+localhost) and shows the "New version" bar.
+
+- The worker is served from the root so its scope is the whole site, and with
+  `Cache-Control: no-cache` so a browser notices a new one. It caches only our
+  own static files (`/static/` and `/appbuilder/static/`) and `/offline`. Every
+  page comes from the network; if it can't be reached, the offline page is
+  shown. Nothing else (the JSON routes, Save, syncs) is touched.
+- Updates: the cache is named for the deploy id (`FBC_REVISION`, built into the
+  image by CI) and every static URL gets `?v=<deploy id>`, from a `url_defaults`
+  hook in `pwa.py`, so a new deploy can't mix old and new files. A new worker
+  waits until someone taps the bar (it asks it to `skipWaiting`), then takes over
+  and deletes the old cache. It never reloads a page by itself.
+- A run with no `FBC_REVISION` (local, compose) uses `dev-<start time>`. Its
+  worker gets static files from the network first, so edits show at once, and
+  the cache only fills in without signal. Each restart is a new version, so
+  the bar appears after one. To see the deploy behaviour (cache first), set
+  `FBC_REVISION=anything` in the environment.
+- The icons are in `fbc/static/img/`. `dev-scripts/make_icons.py` makes them
+  from the name; to use a logo, replace the four files with ones of the same
+  names and sizes (192, 512, maskable 512 and the 180 px Apple icon).
+
+To check it in a desktop browser, open `http://localhost:5556` (localhost counts
+as secure) with `dev-scripts/run-local.sh`, and use the browser's developer
+tools: Application > Manifest (name, icons and the installability check),
+Application > Service Workers (it should be activated, with scope `/`) and
+Cache Storage (static files and `/offline`, no pages). The Network tab's
+Offline switch should show the offline page when you reload. To try an update,
+restart the app and reload: the bar should appear, and the page should stay
+as it is until you tap it.
+
+What needs a phone: adding it to the home screen and its full-screen look,
+how the iPhone's Safari treats a home screen app (it clears site data for an
+app not opened for a while), the status bar, and weak signal. Try it on the NAS
+dev copy above.
+
 ### A proxy that re-signs HTTPS
 
 Some company networks (Zscaler, for one) re-sign every HTTPS request, so

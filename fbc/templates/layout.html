@@ -1,6 +1,17 @@
 {% extends 'appbuilder/baselayout.html' %}
 {# Every page's layout: Flask-AppBuilder's, with our stylesheet, a small footer in place of Flask-AppBuilder's (an empty
 three-column row under a rule) and a banner in dev mode (see fbc/core/devmode.py). #}
+{% block head_meta %}
+{{ super() }}
+{# Installing to the home screen (#303): see fbc/core/pwa.py. #}
+<link rel="manifest" href="{{ url_for('pwa_manifest') }}">
+<meta name="theme-color" content="{{ theme_color }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FBC">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+{% endblock %}
 {% block head_css %}
 {{ super() }}
 <link href="{{ url_for('static', filename='css/fbc.css') }}" rel="stylesheet">
@@ -18,4 +29,8 @@ three-column row under a rule) and a banner in dev mode (see fbc/core/devmode.py
 <footer class="container text-muted text-center">
   <small>Fire &amp; Bones Collectibles{% if revision %} &middot; {{ revision }}{% endif %}</small>
 </footer>
+{% endblock %}
+{% block tail %}
+{{ super() }}
+<script src="{{ url_for('static', filename='js/pwa.js') }}" nonce="{{ baselib.get_nonce() }}"></script>
 {% endblock %}

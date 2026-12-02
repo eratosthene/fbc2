@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="{{ theme_color }}">
+  <title>FBC: offline</title>
+  <style>
+    body { margin: 0; padding: 24px; background: {{ theme_color }}; color: #aaa;
+           font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; text-align: center; }
+    h1 { color: #fff; font-size: 24px; margin-top: 20vh; }
+    button { margin-top: 16px; padding: 12px 24px; font-size: 18px; border: 0;
+             border-radius: 6px; background: #2a9fd6; color: #fff; }
+  </style>
+</head>
+<body>
+  <h1>You're offline</h1>
+  <p>FBC can't reach the server. Check your signal, then try again.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</body>
+</html>
