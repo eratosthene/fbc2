@@ -124,6 +124,28 @@
     });
   }
 
+  // The phone's keyboard covers the lower half of the screen, and the results
+  // are below the search box. So the box is scrolled to the top when it's
+  // used, and the results list is only as tall as the room above the
+  // keyboard, and scrolls inside itself. Enter closes the keyboard.
+  var addBox = document.querySelector(".pos-add");
+  function fit() {
+    var results = $("pos-results");
+    var view = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    var room = view - results.getBoundingClientRect().top - 12;
+    results.style.maxHeight = Math.max(room, 120) + "px";
+    results.style.overflowY = "auto";
+  }
+  function lift() {
+    addBox.scrollIntoView({ block: "start" });
+    fit();
+  }
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { lift(); });
+  $("pos-q").addEventListener("focus", function () { setTimeout(lift, 300); });
+  $("pos-q").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); $("pos-q").blur(); }
+  });
+
   // Search as you type.
   var timer = null, seq = 0;
   function search() {
@@ -143,6 +165,7 @@
         a.addEventListener("click", function (e) { e.preventDefault(); add(u); });
         results.appendChild(a);
       });
+      fit();
     });
   }
   $("pos-q").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(search, 200); });

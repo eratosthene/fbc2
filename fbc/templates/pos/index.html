@@ -13,10 +13,10 @@
   <p class="text-muted">Selling at <b>{{ event.name }}</b> ({{ event.fmt_dates() }}).</p>
   <div id="pos-message" class="alert" style="display:none"></div>
 
-  <div class="pos-add well">
+  <div class="pos-add well" style="scroll-margin-top:60px">
     <div class="input-group input-group-lg">
       <input type="search" id="pos-q" class="form-control" placeholder="Artist or title"
-        autocomplete="off" autocapitalize="off">
+        autocomplete="off" autocapitalize="off" enterkeyhint="search">
       <span class="input-group-btn"><button type="button" id="pos-scan" class="btn btn-default">Scan</button></span>
     </div>
     <div class="row" style="margin-top:8px">
