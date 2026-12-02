@@ -8,7 +8,7 @@ from auth import signed_in_client
 
 import fbc
 from fbc.models.discogs import Artist, DiscogsRelease
-from fbc.models.inventory import StorageBox, Unit, match_words
+from fbc.models.inventory import PurchaseLot, StorageBox, Unit, match_words
 from fbc.models.sales import SalesReceipt
 
 
@@ -107,6 +107,19 @@ def test_a_result_links_to_the_units_page(client):
     assert card["url"].endswith("/unitmodelview/show/%d" % unit.id)
     assert card["artist"] == "Prince"
     assert card["title"] == "Purple Rain"
+
+
+def test_a_result_names_its_purchase_lot(client):
+    lot = PurchaseLot(name="Estate sale", date=datetime.date(2026, 3, 14), price=50.0)
+    fbc.db.session.add(lot)
+    fbc.db.session.commit()
+    bought = _unit(artist="Prince", title="Purple Rain", purchase_lot=lot)
+    _unit(artist="Prince", title="1999")
+
+    by_id = {u["id"]: u for u in _found(client, q="prince")}
+
+    assert by_id[bought.id]["lot"] == "Estate sale"
+    assert [u["lot"] for u in by_id.values() if u["id"] != bought.id] == [""]
 
 
 def test_results_are_limited(client):

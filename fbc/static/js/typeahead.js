@@ -19,7 +19,7 @@
     return el;
   }
   function describe(u) {
-    return [u.pressing, u.grades, u.box, u.price == null ? "" : "$" + Number(u.price).toFixed(2)]
+    return [u.pressing, u.grades, u.box, u.lot, u.price == null ? "" : "$" + Number(u.price).toFixed(2)]
       .filter(Boolean).join(" · ");
   }
   function show(units, searched) {

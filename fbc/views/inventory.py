@@ -309,6 +309,8 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
                 dict(
                     pos.unit_card(unit),
                     sold=bool(unit.sold or unit.sales_receipt_id),
+                    # Copies bought in different lots look alike otherwise.
+                    lot=unit.purchase_lot.name if unit.purchase_lot else "",
                     url=url_for(self.endpoint + ".show", pk=unit.id),
                 )
                 for unit in units
