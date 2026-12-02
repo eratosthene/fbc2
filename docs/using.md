@@ -858,6 +858,13 @@ which is what goes to eBay. The folder they're in is `PICTURES_DIR`; without
 it the draft page says pictures can't be kept (see
 [Running fbc in production](production.md)).
 
+**Replacing the pictures.** While a Draft is still a draft, **Delete all
+pictures** above the pictures removes every picture of its Unit, for every
+marketplace, after a confirmation that says how many will go. Remove asks first
+too. On a phone each picture fills the screen width and the buttons are 44
+pixels high. A role other than Admin needs the new `can_clear_pictures`
+permission on eBay Draft Model View to use the button.
+
 Add pictures with the file chooser on the draft page and Add pictures. On a
 phone, **Take photo** opens the camera; each shot is added to the list, so you
 can take one after another. The file chooser picks from the photo library, and

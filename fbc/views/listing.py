@@ -45,6 +45,7 @@ class EbayDraftModelView(CustomModelView):
         "can_from_unit",
         "can_pictures",
         "can_picture",
+        "can_clear_pictures",
         "can_picturefile",
         "can_rotate",
         "can_verify",
@@ -233,6 +234,27 @@ class EbayDraftModelView(CustomModelView):
         else:
             abort(400)
         db.session.commit()
+        return self._back(draft)
+
+    @expose("/clearpictures/<int:pk>", methods=["POST"])
+    @has_access
+    def clear_pictures(self, pk):
+        """Delete all of the Unit's pictures, to start again with newer ones."""
+        from fbc import db
+
+        draft = self._draft(pk)
+        if draft.status != "draft":
+            abort(400)
+        try:
+            count = store.remove_all(draft.unit)
+        except store.NotConfigured as e:
+            flash(str(e), "danger")
+            return self._back(draft)
+        db.session.commit()
+        flash(
+            "Deleted %d picture%s." % (count, "" if count == 1 else "s"),
+            "success" if count else "warning",
+        )
         return self._back(draft)
 
     @expose("/picturefile/<int:pk>/<int:index>")
