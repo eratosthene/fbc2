@@ -1,7 +1,7 @@
 """
 The Reports: money for a chosen period, not for all time. So far the period,
 the profit and loss, the inventory, the Lots, the sales, the aging, the
-supplies and the break-even figures; see issue #69 for the rest.
+supplies, the break-even figures and the Events; see issue #69 for the rest.
 
 Plain Python over the database, like fbc.sales.finance, which it builds on:
 everything is loaded once and totalled in Python, so the number of queries
@@ -29,10 +29,11 @@ import sqlalchemy as sa
 
 from fbc import db
 from fbc.core import localtime
+from fbc.models.events import Event
 from fbc.models.expenses import Expense, category_label
 from fbc.models.inventory import PurchaseLot
 from fbc.models.other import OtherItem, receipt_ids
-from fbc.models.sales import SalesReceipt, SalesReceiptLine
+from fbc.models.sales import PAYMENT_FEE, SalesReceipt, SalesReceiptLine
 from fbc.models.supplies import (
     ADDING_UNIT,
     SHIPPING,
@@ -1301,6 +1302,136 @@ def breakeven(period):
             "units": _units_to_cover(outstanding, average),
         },
     }
+
+
+# --- Events ------------------------------------------------------------------
+
+
+def _event_row(event, receipts, units, fee_lines, lot_costs):
+    """One Event's figures; see events_report()."""
+    days = (event.end_date - event.start_date).days + 1
+    gross = sum(r.sold_price or 0.0 for r in receipts)
+    net = sum(r.net_sold or 0.0 for r in receipts)
+    cogs = sum(lot_costs.get(u, 0.0) for u in units)
+    entry = other = 0.0
+    for expense in event.expenses:
+        if expense.event_fee:
+            entry += expense.amount or 0.0
+        else:
+            other += expense.amount or 0.0
+    row = {
+        "event": event,
+        "days": days,
+        "receipts": len(receipts),
+        "units": len(units),
+        "gross": round(gross, 2),
+        "payment_fees": round(-sum(fee_lines.get(r.id, 0.0) for r in receipts), 2),
+        "net": round(net, 2),
+        "cogs": round(cogs, 2),
+        "entry_fee": round(entry, 2),
+        "other_expenses": round(other, 2),
+        # Collected for the state, so it is in neither sales nor profit.
+        "sales_tax": round(sum(r.sales_tax or 0.0 for r in receipts), 2),
+    }
+    _finish_event(row)
+    return row
+
+
+def _finish_event(row):
+    """Both profits and the per-day figures, from a row's sums."""
+    spent = row["entry_fee"] + row["other_expenses"]
+    row["expenses"] = round(spent, 2)
+    row["cogs_profit"] = round(row["net"] - row["cogs"] - spent, 2)
+    # Cash taken in less the Event's own costs. Lots aren't bought for an
+    # Event, so what the stock cost is left out; cost of goods has it.
+    row["cash_profit"] = round(row["net"] - spent, 2)
+    row["gross_per_day"] = round(row["gross"] / row["days"], 2)
+    row["profit_per_day"] = round(row["cogs_profit"] / row["days"], 2)
+
+
+def events_report(period, event_id=None):
+    """
+    {"rows", "total", "chosen", "events"}: one row for each Event starting in
+    the Period (or just the Event `event_id`, whatever its dates), best profit
+    per day first. A row has the Event, its "days" (both ends count), Sales
+    "receipts", "units", "gross" (sold for), "payment_fees", "net", "cogs"
+    (the Units' share of their Lots' prices, as in profit_and_loss()), the
+    "entry_fee", "other_expenses" linked to it and their "expenses", and the
+    two profits: "cogs_profit" (leads) and "cash_profit", plus "gross_per_day"
+    and "profit_per_day". "sales_tax" is collected apart, in no other figure.
+    Other Items never count. "total" sums the rows, with tax and the per-day
+    figures over all their days; "events" lists every Event for the chooser.
+    """
+    inv = finance.Inventory()
+    others = {r for (r,) in db.session.execute(receipt_ids())}
+    all_events = db.session.query(Event).order_by(Event.start_date.desc()).all()
+    events = [
+        e
+        for e in all_events
+        if (
+            e.id == event_id
+            if event_id
+            else _within(e.start_date, period.start, period.end)
+        )
+    ]
+    receipts = {}
+    for r in db.session.query(SalesReceipt).filter(
+        SalesReceipt.event_id.in_([e.id for e in events])
+    ):
+        if r.id not in others:
+            receipts.setdefault(r.event_id, []).append(r)
+    fee_lines = dict(
+        db.session.query(
+            SalesReceiptLine.sales_receipt_id, sa.func.sum(SalesReceiptLine.amount)
+        )
+        .filter(SalesReceiptLine.kind == PAYMENT_FEE)
+        .group_by(SalesReceiptLine.sales_receipt_id)
+    )
+    lot_price = dict(db.session.query(PurchaseLot.id, PurchaseLot.price))
+    by_receipt, costs = {}, {}
+    for u in inv.units:
+        if u.sold and u.sales_receipt_id:
+            by_receipt.setdefault(u.sales_receipt_id, []).append(u.id)
+            if u.purchase_lot_id in lot_price:
+                costs[u.id] = (
+                    lot_price[u.purchase_lot_id] / inv.units_per_lot[u.purchase_lot_id]
+                )
+    rows = []
+    for event in events:
+        mine = receipts.get(event.id, [])
+        units = [u for r in mine for u in by_receipt.get(r.id, [])]
+        rows.append(_event_row(event, mine, units, fee_lines, costs))
+    rows.sort(
+        key=lambda r: (-r["profit_per_day"], r["event"].start_date, r["event"].id)
+    )
+    total = {
+        k: round(sum(r[k] for r in rows), 2)
+        for k in (
+            "days",
+            "receipts",
+            "units",
+            "gross",
+            "payment_fees",
+            "net",
+            "cogs",
+            "entry_fee",
+            "other_expenses",
+            "sales_tax",
+        )
+    }
+    total["days"] = int(total["days"])
+    if total["days"]:
+        _finish_event(total)
+    else:
+        total.update(
+            expenses=0.0,
+            cogs_profit=0.0,
+            cash_profit=0.0,
+            gross_per_day=0.0,
+            profit_per_day=0.0,
+        )
+    chosen = next((e for e in all_events if e.id == event_id), None)
+    return {"rows": rows, "total": total, "chosen": chosen, "events": all_events}
 
 
 # --- Home page ---------------------------------------------------------------

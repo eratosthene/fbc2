@@ -1385,7 +1385,7 @@ after the sale isn't part of this yet.
 ## Reports
 
 The Reports menu shows money for a chosen period, where the home page shows
-all time: Profit & Loss, Inventory, Lots, Sales, Aging and Supplies, with
+all time: Profit & Loss, Inventory, Lots, Sales, Aging, Supplies and Events, with
 break-even figures, charts and CSV downloads.
 
 ### The period
@@ -1423,6 +1423,24 @@ Net profit (which adds up Units) by that receipt's Net Sold.
 
 A Unit's cost is recomputed from its Lot as it is now, so adding a Unit to an
 old Lot changes the past periods' cost of goods. Archived records count.
+
+### Events
+
+Is each Event profitable? One row for each Event that starts in the period,
+or pick one Event (it ignores the period), best profit per day first, green
+for a profit and red for a loss. Each row has Units sold, Sold For, payment
+fees, Net Sold, the cost of the Units sold (their share of their Purchase
+Lot's price, as in Profit & Loss), the Event's entry fee, other Expenses
+linked to it, and profit worked out two ways side by side. **Cost of goods**
+is Net Sold less the Units' cost and the Event's Expenses, and leads. **Cash**
+is Net Sold less the Event's Expenses only, since Lots aren't bought for an
+Event. Sold For and profit are also shown per day, counting every day of a
+multi-day Event, so Events of different lengths compare.
+
+Sales tax collected is shown on its own and is in neither sales nor profit:
+it is money to remit. Other Items never count. There is no sell-through
+figure, as every Event gets the whole collection. An Event with no sales
+still shows its entry fee as a loss. Download CSV gives the same table.
 
 ### Inventory
 

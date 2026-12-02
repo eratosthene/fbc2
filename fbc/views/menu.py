@@ -57,6 +57,7 @@ def register_views(app, appbuilder):
     from fbc.views.events import EventModelView
     from fbc.views.reports import (
         AgingReportView,
+        EventsReportView,
         SuppliesReportView,
         InventoryReportView,
         LotsReportView,
@@ -166,5 +167,6 @@ def register_views(app, appbuilder):
         appbuilder.add_view(SalesReportView, "Sales", category="Reports")
         appbuilder.add_view(AgingReportView, "Aging", category="Reports")
         appbuilder.add_view(SuppliesReportView, "Supplies", category="Reports")
+        appbuilder.add_view(EventsReportView, "Events", category="Reports")
         appbuilder.add_view(ConnectEbayView, "Connect eBay", category="Connect")
         appbuilder.add_view(ConnectDiscogsView, "Connect Discogs", category="Connect")
