@@ -254,6 +254,8 @@ def test_the_home_page_banner_links_to_the_tasks(client):
     assert "/releasesneedingunitsview/list/" in html
     assert "/unitsneedingdraftsview/list/" in html
     assert "_flt_3_status=draft" in html
+    # Each link is a row of its own on a phone.
+    assert html.count('class="todo-task"') >= 4
 
 
 def test_the_home_page_banner_counts_the_discogs_tasks(client):

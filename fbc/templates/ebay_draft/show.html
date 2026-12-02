@@ -1,5 +1,11 @@
 {% extends "crud/show.html" %}
 {% block show_form %}
+{# Pictures sit far down the page, past the description preview, so a phone gets
+   buttons to them at the top. #}
+<p class="draft-jumps">
+  <a href="#draft-pictures" class="btn btn-default">Pictures ({{ pictures|length }})</a>
+  {% if draft.status == "draft" and pictures_folder %}<a href="#draft-add-pictures" class="btn btn-default">Add pictures</a>{% endif %}
+</p>
 {{ super() }}
 <hr>
 <h4>Description <small>How buyers see it. The frame has no scripts, as on eBay. Drag its corner to make it taller.</small></h4>
@@ -11,7 +17,7 @@
 </details>
 <hr>
 <p><a href="{{ url_for('UnitPicturesView.show', pk=draft.unit_id) }}">Pictures page</a>, to add them from a Unit and to take them to Discogs.</p>
-<h4>Pictures <small>{{ pictures|length }} of 24. The first one is the main picture. They are kept on the Unit, so other marketplaces can use them too.</small></h4>
+<h4 id="draft-pictures">Pictures <small>{{ pictures|length }} of 24. The first one is the main picture. They are kept on the Unit, so other marketplaces can use them too.</small></h4>
 <div class="row">
   {% for picture in pictures %}
   <div class="col-xs-6 col-sm-3" style="margin-bottom: 15px">
@@ -37,6 +43,7 @@
 {% if not pictures_folder %}
 <p class="text-warning">PICTURES_DIR isn't set in config.py, so pictures can't be kept. See docs/production.md.</p>
 {% else %}
+<div id="draft-add-pictures"></div>
 {% set upload_url = url_for('EbayDraftModelView.pictures', pk=draft.id) %}
 {% include "pictures/upload_form.html" %}
 {% endif %}

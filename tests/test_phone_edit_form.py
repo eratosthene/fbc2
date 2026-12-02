@@ -22,7 +22,7 @@ def client(app):
 
 
 def test_form_rows_are_stacked_and_wrap_under_768px():
-    block = CSS[CSS.rindex("@media screen and (max-width: 767px)") :]
+    block = CSS[CSS.index("Add and Edit forms, on a phone") :]
     assert re.search(
         r"form#model_form table > tbody > tr > td\s*\{[^}]*white-space:\s*normal",
         block,
@@ -50,3 +50,18 @@ def test_unit_prices_ask_for_a_decimal_keypad(client):
 def test_fields_that_can_be_negative_get_no_keypad_hint(client):
     html = _unit_edit_html(client)
     assert "inputmode" not in _input_tag(html, "name")
+
+
+def test_a_draft_page_has_buttons_down_to_its_pictures(client):
+    from fbc.models.ebay import EbayDraft
+
+    unit = Unit(name="U", unit_type="LP", pressing="1st", retail_price=5.0)
+    draft = EbayDraft(unit=unit, title="T", price=5.0, status="draft")
+    fbc.db.session.add_all([unit, draft])
+    fbc.db.session.commit()
+
+    html = client.get("/ebaydraftmodelview/show/%d" % draft.id).get_data(as_text=True)
+
+    assert 'href="#draft-pictures"' in html
+    assert 'id="draft-pictures"' in html
+    assert html.index('href="#draft-pictures"') < html.index("How buyers see it")
