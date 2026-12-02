@@ -62,6 +62,10 @@ services:
       # app restarts, so an edited template wouldn't show. The reloader only
       # restarts for Python files.
       FBC_CONFIG_TEMPLATES_AUTO_RELOAD: "true"
+      # A revision makes the app act as a deploy: phones keep the stylesheet
+      # and scripts they have until the revision changes. Empty here, so a
+      # FBC_REVISION in docker/.env can't stop an edit from showing.
+      FBC_REVISION: ""
       LOG_LEVEL: ${LOG_LEVEL:-info}
       FBC_CONFIG_PICTURES_DIR: /pictures
     volumes:
