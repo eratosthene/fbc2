@@ -140,8 +140,23 @@
     addBox.scrollIntoView({ block: "start" });
     fit();
   }
-  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { lift(); });
-  $("pos-q").addEventListener("focus", function () { setTimeout(lift, 300); });
+  // The box is only scrolled to the top when the keyboard opens (the screen
+  // gets much shorter), never while a finger is down. Starting a scroll in
+  // the box, or the address bar sliding away as the page scrolls, also fire
+  // these events, and lifting then made the page jump.
+  var touching = false, lastView = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  document.addEventListener("touchstart", function () { touching = true; }, { passive: true });
+  ["touchend", "touchcancel"].forEach(function (name) {
+    document.addEventListener(name, function () { touching = false; }, { passive: true });
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", function () {
+      var view = window.visualViewport.height, opened = lastView - view > 150;
+      lastView = view;
+      if (opened && !touching) lift(); else fit();
+    });
+  }
+  $("pos-q").addEventListener("focus", function () { if (!touching) setTimeout(lift, 300); });
   $("pos-q").addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); $("pos-q").blur(); }
   });
@@ -214,26 +229,54 @@
     store(); render();
   });
 
-  // The camera: the browser's own QR reader, where it has one. A tag's link
-  // is /u/<id>; the phone's camera app opens that link on its own too.
+  // The camera. Chrome has a QR reader of its own (BarcodeDetector); Firefox
+  // and Safari don't, so there jsQR (static/js/jsQR.js) reads frames drawn
+  // onto a canvas. A tag's link is /u/<id>; the phone's camera app opens that
+  // link on its own too.
+  var SCAN_WIDTH = 800;
   $("pos-scan").addEventListener("click", function () {
-    if (!("BarcodeDetector" in window) || !navigator.mediaDevices) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      say("The camera needs the site opened over https. Scan the tag with the phone's camera app instead.", "info");
+      return;
+    }
+    var native = "BarcodeDetector" in window;
+    if (!native && typeof jsQR !== "function") {
       say("This browser can't read QR codes here. Scan the tag with the phone's camera app instead.", "info");
       return;
     }
     var video = $("pos-video"), stream, running = true;
-    var detector = new BarcodeDetector({ formats: ["qr_code"] });
-    function stop() { running = false; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); video.style.display = "none"; }
+    var detector = native ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+    var canvas = document.createElement("canvas");
+    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    function read() {
+      if (detector) {
+        return detector.detect(video).then(function (codes) { return codes.length ? codes[0].rawValue : ""; });
+      }
+      var w = video.videoWidth, h = video.videoHeight;
+      if (!w || !h) return Promise.resolve("");
+      var scale = Math.min(1, SCAN_WIDTH / w);
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      var image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      var code = jsQR(image.data, image.width, image.height, { inversionAttempts: "dontInvert" });
+      return Promise.resolve(code ? code.data : "");
+    }
+    function stop() {
+      running = false;
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      video.style.display = "none";
+    }
     navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (s) {
       stream = s; video.srcObject = s; video.style.display = ""; video.play();
       (function tick() {
         if (!running) return;
-        detector.detect(video).then(function (codes) {
-          var m = codes.length && /\/u\/(\d+)\s*$/.exec(codes[0].rawValue);
+        read().then(function (text) {
+          var m = /\/u\/(\d+)\s*$/.exec(text);
           if (m) { stop(); addById(m[1]); } else setTimeout(tick, 250);
         }).catch(function () { setTimeout(tick, 250); });
       })();
-      video.addEventListener("click", stop);
+      video.onclick = stop;
     }).catch(function () { say("The camera isn't available."); });
   });
 

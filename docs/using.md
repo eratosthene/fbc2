@@ -1345,9 +1345,10 @@ records only: Other Items are never on it.
 
 - **Scan a tag.** The phone's camera app opens the tag's `/u/<id>` link, and
   while an Event is active that adds the Unit to the cart. The page's own
-  **Scan** button reads a tag with the browser's QR reader, where the browser
-  has one (Chrome on Android does; Safari on iPhone doesn't, so use the
-  camera app there).
+  **Scan** button reads a tag in the page itself: with Chrome's own QR reader
+  where there is one, and with a bundled one (jsQR) in Firefox and Safari. The
+  camera only works when the site is opened over `https`; otherwise use the
+  phone's camera app.
 - **Type to search.** For a Unit with no tag, such as a discount bin record.
   Type part of the artist or title, in any order ("train coltrane"). It looks
   at the Discogs artist and title the tags use and at the Unit's own name.
