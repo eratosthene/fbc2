@@ -208,3 +208,6 @@ docker/deploys.log
 # A network proxy's root CA, for the dev image (docker/dev-certs/README.md)
 /docker/dev-certs/*.pem
 /docker/dev-certs/*.crt
+
+# Synology's indexer makes these in any folder on the NAS (the NAS dev copy)
+@eaDir/
