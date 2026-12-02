@@ -1,0 +1,90 @@
+# A dev copy of the app that runs on the Synology NAS, so a phone can try a
+# build over HTTPS at its own address, such as https://fbc-dev.gribblegronk.i234.me.
+# See "Trying the app on a phone" in docs/development.md.
+#
+#   docker compose -f docker/compose.nas-dev.yml up -d --build
+#
+# Run it from its own checkout on the NAS, never the live server's: it has its
+# own docker/.env, database volume and port, and nothing here touches the live
+# containers. It holds fake data only (dev-scripts/fake_*.py), never a copy of
+# live data. Paths are relative to this file's folder, docker/.
+#
+# docker/.env, next to this file, needs:
+#   FBC_DEV_DB_PASSWORD=<any password>
+#   FBC_CONFIG_SECRET_KEY=<any long random string>
+#   FBC_CONFIG_PUBLIC_URL=https://fbc-dev.gribblegronk.i234.me
+name: fbc2-nasdev
+
+services:
+  db:
+    image: mariadb:10.11
+    # The live database's character set, so migrations make the same tables.
+    command:
+      - --character-set-server=utf8mb3
+      - --collation-server=utf8mb3_general_ci
+    environment:
+      MARIADB_DATABASE: fbc
+      MARIADB_USER: fbc
+      MARIADB_PASSWORD: ${FBC_DEV_DB_PASSWORD:?Set FBC_DEV_DB_PASSWORD in docker/.env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db:/var/lib/mysql
+    # No ports: only the app, on this project's own network, reaches it.
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # The NAS's disk is slow to make tables the first time.
+      start_period: 5m
+
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: fbc2:nasdev
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # SECRET_KEY, PUBLIC_URL and any other FBC_CONFIG_<KEY> setting.
+    env_file: .env
+    # These win over docker/.env, so it can't turn dev mode off here.
+    environment:
+      SQLALCHEMY_DATABASE_URI: mysql+pymysql://fbc:${FBC_DEV_DB_PASSWORD}@db/fbc
+      # eBay and Discogs are refused (fbc/core/devmode.py), whatever the keys.
+      FBC_DEV_MODE: "1"
+      # Lets dev-scripts/fake_*.py add fake records. They also refuse any
+      # database but the one at the host `db`.
+      FBC_CONFIG_ALLOW_FAKE_DATA: "true"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      FBC_CONFIG_PICTURES_DIR: /pictures
+    volumes:
+      # The template, which holds placeholders only and reads its database and
+      # secrets from the environment. The live config.py is never used here.
+      - ../config.py.tpl:/app/config.py:ro
+      # Mounted rather than baked in, so a change shows up without a rebuild.
+      - ../fbc:/app/fbc
+      - ../migrations:/app/migrations
+      - ../dev-scripts:/app/dev-scripts:ro
+      - pictures:/pictures
+    # The reloader picks up edits; the debugger is off, since this is on the
+    # internet and Werkzeug's debugger runs code.
+    command:
+      - flask
+      - run
+      - --reload
+      - --no-debugger
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5555"
+    # Only the NAS itself can reach this port. DSM's reverse proxy connects to
+    # it and gives it HTTPS.
+    ports:
+      - "127.0.0.1:25555:5555"
+
+volumes:
+  db:
+  pictures:
