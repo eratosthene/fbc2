@@ -56,11 +56,6 @@ def find_unit(unit_id):
     return unit
 
 
-def _like(text):
-    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return "%" + escaped + "%"
-
-
 def search(text, storage_box_id=None, limit=MAX_RESULTS):
     """
     Unsold Units whose Discogs artist or title, or whose own name, contains
@@ -68,27 +63,16 @@ def search(text, storage_box_id=None, limit=MAX_RESULTS):
     have no tag to scan, so this is how they're found.
     """
     from fbc import db
-    from fbc.models.discogs import Artist, DiscogsRelease
-    from fbc.models.inventory import Unit
+    from fbc.models.inventory import Unit, match_words
 
-    words = (text or "").split()
-    if not words and storage_box_id is None:
+    if not (text or "").split() and storage_box_id is None:
         return []
     query = db.session.query(Unit).filter(
         Unit.sold.is_(False), Unit.sales_receipt_id.is_(None)
     )
     if storage_box_id is not None:
         query = query.filter(Unit.storage_box_id == storage_box_id)
-    for word in words:
-        pattern = _like(word)
-        query = query.filter(
-            Unit.name.ilike(pattern, escape="\\")
-            | Unit.artists.any(Artist.name.ilike(pattern, escape="\\"))
-            | Unit.discogs_release.has(
-                DiscogsRelease.title.ilike(pattern, escape="\\")
-                | DiscogsRelease.artists.any(Artist.name.ilike(pattern, escape="\\"))
-            )
-        )
+    query = match_words(query, text)
     units = query.order_by(Unit.name, Unit.id).limit(limit).all()
     return [unit_card(u) for u in units]
 

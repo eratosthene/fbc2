@@ -44,3 +44,13 @@ h6 { font-size: 10.2px; margin-top: 8.5px; margin-bottom: 8.5px; }
   /* The Add Filter menu stays on screen. */
   form#filter_form .btn-group > .dropdown-menu { max-width: calc(100vw - 30px); max-height: 60vh; overflow-y: auto; }
 }
+
+/* The Units list's search box, above the Search panel (typeahead.js). */
+.typeahead { padding: 12px; scroll-margin-top: 60px; }
+.typeahead-box { margin-top: 8px; }
+.typeahead-results { margin: 8px 0 0; }
+.typeahead-results:empty { margin: 0; }
+.typeahead-sold { margin-left: 4px; }
+@media screen and (min-width: 768px) {
+  .typeahead-box { margin-top: 0; }
+}

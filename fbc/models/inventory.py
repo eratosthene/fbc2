@@ -340,3 +340,29 @@ class Unit(Model):
         if self.discogs_release:
             ret = ", ".join(str(s) for s in self.discogs_release.styles)
         return Markup(ret)
+
+
+def _like(text):
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return "%" + escaped + "%"
+
+
+def match_words(query, text):
+    """
+    `query` (of Units) narrowed to the Units whose Discogs artist or title, or
+    whose own name, contains each word of `text`, in any order. The Point of
+    Sale and the Units list's search box both use it.
+    """
+    from fbc.models.discogs import Artist, DiscogsRelease
+
+    for word in (text or "").split():
+        pattern = _like(word)
+        query = query.filter(
+            Unit.name.ilike(pattern, escape="\\")
+            | Unit.artists.any(Artist.name.ilike(pattern, escape="\\"))
+            | Unit.discogs_release.has(
+                DiscogsRelease.title.ilike(pattern, escape="\\")
+                | DiscogsRelease.artists.any(Artist.name.ilike(pattern, escape="\\"))
+            )
+        )
+    return query

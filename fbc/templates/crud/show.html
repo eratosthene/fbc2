@@ -1,2 +1,14 @@
 {% extends "appbuilder/general/model/show.html" %}
 {% block page_title %}{{app_name}}{% if title is defined and title|length %}: {{title}} {{pk}}{% endif%}{% endblock %}
+{# An Edit button above the details, for whoever may edit this record, so a
+   record found by a search box (static/js/typeahead.js) can be changed from
+   its page. Every Show page extends this one. A view with no edit page, or
+   one the user can't use, gets no button. #}
+{% block show_form %}
+{% set view_name = request.endpoint.rsplit('.', 1)[0] %}
+{% set edit_url = (view_name + '.edit') | safe_url_for(pk=request.view_args['pk']) %}
+{% if edit_url and appbuilder.sm.has_access('can_edit', view_name) %}
+<p><a href="{{ edit_url }}" class="btn btn-primary"><i class="fa fa-edit"></i> Edit</a></p>
+{% endif %}
+{{ super() }}
+{% endblock %}
