@@ -619,6 +619,8 @@ it, since Compose reads `.env` from the compose file's folder.
   It runs in the foreground, with the logs, until Ctrl-C. With `-d` it
   starts in the background, and says how to follow the logs and stop it.
 
+  To try it on a phone over HTTPS, see "Trying the app on a phone" below.
+
 - To stop it and remove its containers:
 
   ```bash
@@ -640,6 +642,90 @@ stays. If the app is running, it stops it first and starts it again after.
 `docker/compose.dev.yml` on this machine: they refuse a remote `DOCKER_HOST`
 or docker context. `-p` points them at a throwaway project instead of
 `fbc2-dev`, such as `fbc2-test`.
+
+### Trying the app on a phone
+
+The camera, the service worker and installing to the home screen all need
+HTTPS with a trusted certificate, and the dev app above is plain HTTP on
+127.0.0.1, which a phone can't reach. So a second dev copy runs on the
+Synology NAS, at its own address, such as
+`https://fbc-dev.gribblegronk.i234.me`. It is a copy of the app and nothing
+else: no live data, no phone app to install, and a real certificate, which
+the NAS already has for `*.gribblegronk.i234.me`.
+
+`docker/compose.nas-dev.yml` runs it, as the `fbc2-nasdev` project:
+
+- Its own MariaDB 10.11 (same character set as live), on its own volume with
+  no published port, filled only by the fake-data scripts (below). Never
+  load a copy of live data into it, since it is on the internet.
+- Dev mode is forced on, so eBay and Discogs are refused, and `docker/.env`
+  can't turn it off.
+- It uses `config.py.tpl` as its `config.py`: placeholders only, with the
+  database and secrets from the environment. The live `config.py` isn't
+  involved.
+- The reloader is on and the debugger is off: Werkzeug's debugger runs code,
+  and this is public.
+- The app's port is bound to 127.0.0.1 on the NAS. Only DSM's reverse proxy
+  reaches it, and adds HTTPS.
+
+Set it up once:
+
+1. On the NAS, make a new folder for it, apart from the live server's
+   checkout, and clone the repository there. Mount the folder on your Mac
+   (SMB) to edit it, or let a Claude session do it there. The app's code is
+   mounted into the container, so edits show up on their own.
+
+2. Make `docker/.env` in that checkout:
+
+   ```bash
+   cat > docker/.env <<EOF
+   FBC_DEV_DB_PASSWORD=$(openssl rand -hex 16)
+   FBC_CONFIG_SECRET_KEY=$(openssl rand -hex 32)
+   FBC_CONFIG_PUBLIC_URL=https://fbc-dev.gribblegronk.i234.me
+   EOF
+   ```
+
+3. Start it, and make an admin user (`PUBLIC_URL` is what the QR codes on
+   price tags hold, so tags printed here point at the dev app):
+
+   ```bash
+   docker compose -f docker/compose.nas-dev.yml up -d --build
+   docker compose -f docker/compose.nas-dev.yml exec app flask fab create-admin
+   ```
+
+4. In DSM, open Control Panel > Login Portal > Advanced > Reverse Proxy, and
+   add a rule from `HTTPS`, `fbc-dev.gribblegronk.i234.me`, port `443` to
+   `HTTP`, `localhost`, port `25555`. Then, in Control Panel > Security >
+   Certificate > Settings, give that rule the `*.gribblegronk.i234.me`
+   certificate. If you want the dev app closed to others, add an access
+   control profile to the rule that allows only your addresses.
+
+5. Add some fake records:
+
+   ```bash
+   docker compose -f docker/compose.nas-dev.yml exec app python dev-scripts/fake_ebay.py orders 5
+   ```
+
+   See "Fake eBay and Discogs records" below for the rest of the scripts.
+
+Then open the address on a phone and sign in. After a change to the code,
+the reloader restarts the app by itself. If it doesn't (some network mounts
+don't report changes), restart it:
+
+```bash
+docker compose -f docker/compose.nas-dev.yml restart app
+```
+
+A change to `docker/.env`, or to the Dockerfile or `Pipfile.lock`, needs
+`up -d --build`. To stop it, run `docker compose -f docker/compose.nas-dev.yml stop`. `down` removes its containers and keeps the database; `down -v` also
+deletes the fake data, which is fine here, but use the `-f docker/compose.nas-dev.yml` every time so the live project is never named.
+
+What a desktop browser can check, at `http://localhost:5555` from the local
+dev app (which counts as secure): the manifest, the service worker and its
+caching, the offline switch in the browser's developer tools, and
+installability. What needs the phone: installing to the home screen, the
+camera, how the iPhone behaves (Safari clears site data for an app not
+opened for a while), and weak signal.
 
 ### A proxy that re-signs HTTPS
 

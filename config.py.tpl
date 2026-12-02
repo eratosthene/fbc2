@@ -281,5 +281,6 @@ DISCOGS_SETTINGS = {
 # The QR codes on price tags hold links built from it (Units > Print Price Tags).
 # Without it, the address the page was opened at is used, which is wrong when
 # you open it on localhost or behind a proxy. Tags already printed keep the link
-# they were printed with.
+# they were printed with. To try the dev app on a phone, see "Trying the app on a
+# phone" in docs/development.md.
 # PUBLIC_URL = ''
