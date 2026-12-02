@@ -58,6 +58,10 @@ services:
       # Lets dev-scripts/fake_*.py add fake records. They also refuse any
       # database but the one at the host `db`.
       FBC_CONFIG_ALLOW_FAKE_DATA: "true"
+      # Without the debugger, Flask keeps a template it has read until the
+      # app restarts, so an edited template wouldn't show. The reloader only
+      # restarts for Python files.
+      FBC_CONFIG_TEMPLATES_AUTO_RELOAD: "true"
       LOG_LEVEL: ${LOG_LEVEL:-info}
       FBC_CONFIG_PICTURES_DIR: /pictures
     volumes:

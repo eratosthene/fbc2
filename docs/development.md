@@ -709,8 +709,10 @@ Set it up once:
    See "Fake eBay and Discogs records" below for the rest of the scripts.
 
 Then open the address on a phone and sign in. After a change to the code,
-the reloader restarts the app by itself. If it doesn't (some network mounts
-don't report changes), restart it:
+the reloader restarts the app by itself, and edited templates show on the
+next page load. Static files (JS and CSS) may need a hard refresh on the
+phone. If the app doesn't pick up a change (some network mounts don't report
+changes), restart it:
 
 ```bash
 docker compose -f docker/compose.nas-dev.yml restart app
