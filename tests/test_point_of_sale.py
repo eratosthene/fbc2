@@ -260,6 +260,16 @@ def test_the_page_lists_methods_and_boxes_for_an_active_event(client):
     assert 'data-tax-rate="8.25"' in page
 
 
+def test_the_page_loads_the_qr_reader_for_browsers_without_one(client):
+    _event()
+
+    page = client.get("/pos/").data.decode()
+
+    # Firefox and Safari have no BarcodeDetector, so jsQR has to load first.
+    assert page.index("js/jsQR.js") < page.index("js/pos.js")
+    assert client.get("/static/js/jsQR.js").status_code == 200
+
+
 def test_the_routes_search_add_spread_and_save(client):
     _event()
     method = _method()
