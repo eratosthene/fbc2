@@ -13,6 +13,11 @@ from fbc.models.sales import PAYMENT_FEE, PaymentMethod, SalesReceipt, earnings_
 from fbc.sales import pos
 
 
+@pytest.fixture(autouse=True)
+def _inline_endings(inline_sync):
+    """Selling ends listings in a background thread; run it inline."""
+
+
 @pytest.fixture
 def client(app):
     return signed_in_client(app)

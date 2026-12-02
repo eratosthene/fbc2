@@ -612,7 +612,9 @@ class ListingEnd(Model):
     id = Column(Integer, primary_key=True, autoincrement=True)
     unit_id = Column(Integer, ForeignKey("unit.id"), nullable=False, index=True)
     unit = relationship("Unit")
-    # "eBay" or "Discogs": where it sold, and where the listing was.
+    # "eBay", "Discogs" or "In person": where it sold. ended_on is "eBay" or
+    # "Discogs", where the listing was. For "In person", order_id is the
+    # Sales Receipt's id.
     sold_on = Column(String(10), nullable=False)
     ended_on = Column(String(10), nullable=False)
     # The eBay item ID or Discogs listing ID of what was ended.
@@ -641,4 +643,6 @@ class ListingEnd(Model):
         ).format(self.listing_ref)
 
     def fmt_order(self):
+        if self.sold_on == "In person":
+            return "In person, receipt " + (self.order_id or "?")
         return (self.sold_on + " " + (self.order_id or "")).strip()
