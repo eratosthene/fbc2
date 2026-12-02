@@ -1347,6 +1347,30 @@ a sales tax rate. There's no venue.
   Point of Sale and tag scans use. Marking an Event Active clears the
   others.
 
+## Adding fbc to your phone's home screen
+
+fbc can be installed like an app: an "FBC" icon on the home screen that opens
+full screen, without the browser's address bar. It is the same site, so
+nothing is stored on the phone beyond the page's files, and it needs the
+address to be HTTPS (the live address is).
+
+- **iPhone** (Safari): open the site, tap Share, then Add to Home Screen. It
+  has to be Safari; other iPhone browsers can't add it.
+- **Android** (Chrome): open the site, tap the menu (three dots), then Install
+  app (or Add to Home screen).
+
+The icon is plain, FBC in the app's colours, until there is a logo. A dev copy
+is named "FBC dev", so the two can't be mixed up.
+
+Pages always come from the server, so there is nothing to go out of date. With
+no signal, you get a page saying "You're offline" and a Try again button; the
+installed app doesn't work offline yet.
+
+After a new version is deployed, a bar at the bottom of the screen says "New
+version. Tap to refresh" the next time the app is opened. Nothing reloads until
+you tap it, so a page you are in the middle of isn't replaced. Tap it when
+you're ready.
+
 ## Point of Sale
 
 Sales > Point of Sale is the screen for the table, built for a phone or tablet.
