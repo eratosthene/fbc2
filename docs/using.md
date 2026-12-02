@@ -234,7 +234,8 @@ The Units list has a search box above its Search panel, so a quick look-up
 doesn't mean opening the panel. Type any words of the artist, title or the
 Unit's name, in any order, and the matching Units appear as you type, sold ones
 too (marked "sold"). Pick a Storage Box to look in one box, or with no words to
-list that box. Each result opens that Unit's page. It shows up to 20, so add a
+list that box. Each result opens that Unit's page, which has an **Edit**
+button above its details (every Show page has one, for anyone who may edit it). It shows up to 20, so add a
 word to narrow it. It is the same search as the Point of Sale's, and the
 Search panel still has every other filter. To give another role the box, give
 it the `can_typeahead` permission on the Units views (Admin has it).
