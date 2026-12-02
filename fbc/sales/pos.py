@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from fbc.core import localtime
 from fbc.models.sales import SalesReceipt, unit_weights
 from fbc.sales import tags
+from fbc.sync import ending
 
 logger = logging.getLogger(__name__)
 
@@ -199,6 +200,7 @@ def sell(
         ", ".join(str(u.id) for u in units),
         receipt.id,
     )
-    # #280 hooks in here: end these Units' eBay and Discogs listings, now the
-    # sale is saved (see fbc/sync/ending.py). Not built yet.
+    # Only now the sale is saved. In the background: eBay and Discogs can be
+    # slow or down, and the buyer is waiting at the table.
+    ending.end_sold_in_person_later(receipt.id)
     return receipt, False

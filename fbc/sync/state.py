@@ -171,6 +171,11 @@ def _spawn(target):
     threading.Thread(target=target, name="fbc-sync", daemon=True).start()
 
 
+def spawn(target):
+    """Run target() in a background thread. Tests make this run inline."""
+    _spawn(target)
+
+
 def _claim(kind, title, return_url):
     """
     Write the state of a new running job of this kind and return (state, None),

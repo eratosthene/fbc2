@@ -19,7 +19,7 @@
     <strong>Sold twice?</strong>
     <a href="{{ url_for('FailedEndingsView.list') }}">{{ tasks.failed_endings }}
       listing{{ "" if tasks.failed_endings == 1 else "s" }}</a> couldn't be ended
-    after the Unit sold on the other marketplace. End
+    after the Unit sold (on the other marketplace or in person). End
     {{ "it" if tasks.failed_endings == 1 else "them" }} by hand now.
   </div>
   {% endif %}

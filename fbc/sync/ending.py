@@ -19,6 +19,12 @@ A listing with several Units on it (an eBay listing with a quantity) is left
 alone unless every one of its Units has sold, since the order doesn't say
 which Unit went.
 
+A Unit sold at the Point of Sale is a third source: end_sold_in_person ends
+both of its listings once the sale is saved (from a background thread, so
+the page isn't kept waiting on eBay or Discogs), and a failed one is tried
+again with the others. Its ListingEnd has sold_on "In person" and the
+receipt's id as order_id.
+
 Dev mode only logs. Nothing here can reach eBay or Discogs then, and the
 syncs that call it don't run.
 """
@@ -35,6 +41,8 @@ logger = logging.getLogger()
 
 EBAY = "eBay"
 DISCOGS = "Discogs"
+# Where a Unit sold, as ListingEnd.sold_on, when it was at the Point of Sale.
+IN_PERSON = "In person"
 
 # How long an end that worked is left alone. The listings syncs that follow
 # bring the listing's own row up to date; until then it's ended in fbc's
@@ -317,17 +325,151 @@ def clear_gone():
     db.session.commit()
 
 
+def _end_unit_listings(unit, receipt_id):
+    """End every online listing of a Unit sold in person. Returns the
+    ListingEnds written."""
+    from fbc import db
+    from fbc.models.discogs import DiscogsListing
+    from fbc.models.ebay import EbayDraft
+    from fbc.models.inventory import Unit
+
+    results = []
+    order = str(receipt_id)
+    listing = DiscogsListing.open_for(unit)
+    if listing:
+        ok, message = _end_discogs(listing)
+        results.append(
+            _record(unit, IN_PERSON, DISCOGS, listing.listing_id, order, ok, message)
+        )
+    ebay = unit.ebay_listing
+    if ebay and not ebay.ended:
+        # A listing with a quantity stays up while other Units on it are unsold.
+        unsold = (
+            db.session.query(Unit)
+            .filter(
+                Unit.ebay_listing_id == ebay.item_id,
+                Unit.id != unit.id,
+                Unit.sold.isnot(True),
+            )
+            .count()
+        )
+        if not unsold:
+            ok, message = _end_ebay(ebay)
+            results.append(
+                _record(unit, IN_PERSON, EBAY, ebay.item_id, order, ok, message)
+            )
+    for draft in db.session.query(EbayDraft).filter_by(unit_id=unit.id, status="draft"):
+        ref = "draft " + str(draft.id)
+        title = draft.title
+        db.session.delete(draft)
+        db.session.commit()
+        results.append(
+            _record(
+                unit,
+                IN_PERSON,
+                EBAY,
+                ref,
+                order,
+                True,
+                "Deleted the eBay Draft: " + title,
+            )
+        )
+    return results
+
+
+def end_sold_in_person(receipt_id):
+    """
+    End the eBay and Discogs listings, and delete the unpublished eBay Draft,
+    of every Unit on a saved in-person Sales Receipt. Called once the sale is
+    saved, never before. A Unit whose ending goes wrong doesn't stop the
+    others, and nothing here raises: a failed end is a failed ListingEnd.
+    Returns what was written.
+    """
+    from fbc import db
+    from fbc.models.inventory import Unit
+
+    if devmode.on():
+        logger.info(devmode.message("ending listings of an in-person sale"))
+        return []
+    results = []
+    units = db.session.query(Unit).filter_by(sales_receipt_id=receipt_id).all()
+    for unit in units:
+        try:
+            results += _end_unit_listings(unit, receipt_id)
+        except Exception:
+            db.session.rollback()
+            logger.exception(
+                "Ending listings of Unit %s sold in person failed", unit.id
+            )
+    return results
+
+
+def end_sold_in_person_later(receipt_id):
+    """
+    Do end_sold_in_person in a background thread, so the Point of Sale page
+    is answered without waiting on eBay or Discogs, which can be slow or
+    down. A thread that dies leaves nothing behind but a log line: the Units
+    are sold, and their listings are the owner's to end by hand.
+    """
+    from flask import current_app
+
+    from fbc.sync import state
+
+    app = current_app._get_current_object()
+
+    def target():
+        with app.app_context():
+            try:
+                for row in end_sold_in_person(receipt_id):
+                    logger.info(str(row) + " " + (row.message or ""))
+            except Exception:
+                logger.exception("Ending listings of receipt %s failed", receipt_id)
+
+    state.spawn(target)
+
+
+def retry_in_person():
+    """Try again every in-person ending that failed and is still open."""
+    from fbc import db
+    from fbc.models.discogs import DiscogsListing
+    from fbc.models.ebay import EbayListing
+    from fbc.models.sales import FAILED, ListingEnd
+
+    results = []
+    rows = db.session.query(ListingEnd).filter_by(sold_on=IN_PERSON, status=FAILED)
+    for row in rows.all():
+        if row.ended_on == DISCOGS:
+            listing = db.session.get(DiscogsListing, int(row.listing_ref))
+            ok, message = _end_discogs(listing) if listing else (True, "Gone.")
+        else:
+            listing = db.session.get(EbayListing, row.listing_ref)
+            ok, message = _end_ebay(listing) if listing else (True, "Gone.")
+        results.append(
+            _record(
+                row.unit,
+                IN_PERSON,
+                row.ended_on,
+                row.listing_ref,
+                row.order_id,
+                ok,
+                message,
+            )
+        )
+    return results
+
+
 def end_sold_elsewhere():
     """
-    End every listing whose Unit has sold on the other marketplace. Called
-    when an orders sync has finished; it only needs the database to see
-    what to do, so it's cheap when there's nothing. Never raises for a
-    failed end (those are kept as ListingEnds); returns what was written.
+    End every listing whose Unit has sold on the other marketplace, and try
+    again any in-person ending that failed. Called when an orders sync has
+    finished; it only needs the database to see what to do, so it's cheap
+    when there's nothing. Never raises for a failed end (those are kept as
+    ListingEnds); returns what was written.
     """
     if devmode.on():
         logger.info(devmode.message("ending listings sold elsewhere"))
         return []
     clear_gone()
-    results = end_discogs_after_ebay() + end_ebay_after_discogs()
+    results = end_discogs_after_ebay() + end_ebay_after_discogs() + retry_in_person()
     clear_gone()
     return results

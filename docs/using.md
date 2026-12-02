@@ -1029,6 +1029,7 @@ ends the other listing by itself, right after an orders sync saves the sale
   task clears once the listing is gone (ended by fbc, by you, or on its own).
 - A listing that is already gone counts as ended.
 - In Dev Mode nothing is ended, and the log says so.
+- A Unit sold at the Point of Sale ends both listings too (see Point of Sale).
 
 This can't be airtight. Both sites can sell the Unit between two syncs, so it
 shrinks the chance of selling a Unit twice and doesn't close it. If an eBay
@@ -1378,8 +1379,18 @@ The Units are marked sold, each with its Sold Price. The cart is kept in the
 phone, so reloading the page or losing signal doesn't lose it. Each cart has
 an ID made by the page, so pressing Save twice, or again after a lost
 reply, saves one receipt. If a Unit sold meanwhile (on eBay, say), Save
-refuses the cart and says which. Ending the Units' eBay and Discogs listings
-after the sale isn't part of this yet.
+refuses the cart and says which.
+
+**Online listings.** Once the sale is saved, fbc ends each Unit's eBay and
+Discogs listings and deletes an unpublished eBay Draft, the same as when a
+Unit sells on the other site (see "Selling on both eBay and Discogs"). Nothing
+comes down when a Unit is only in the cart or an Event is marked active. It
+happens in the background, right after Save, so the page answers at once even
+if eBay or Discogs is slow or down; the result shows in Ended Listings, with
+Sold On "In person" and the receipt. If an end fails, the sale is still saved,
+and the failure shows in the To do banner and under Tasks until the listing is
+gone. fbc tries again after every orders sync, or you can end it by hand. In
+Dev Mode nothing is ended, and the log says so.
 
 ## Reports
 
