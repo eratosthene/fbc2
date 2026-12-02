@@ -251,6 +251,8 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
     # (which Identify Record ends in).
     add_exclude_columns = ["archived", "sold_price"]
     add_form_extra_fields = UNIT_ADD_FORM_EXTRA_FIELDS
+    # The money fields get a number keypad on a phone.
+    input_modes = {"retail_price": "decimal", "sold_price": "decimal"}
     add_template = "pricing/add_unit.html"
     list_template = "unit/list.html"
     edit_template = "unit/edit.html"
@@ -339,7 +341,7 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
         self.add_columns = self.add_columns + ["supplies_used"]
 
     def _init_forms(self):
-        super(CustomModelView, self)._init_forms()
+        super()._init_forms()
         self.add_form = type("CustomForm", (CustomForm, self.add_form), {})
 
     def pre_add(self, item):

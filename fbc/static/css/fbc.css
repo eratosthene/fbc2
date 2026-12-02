@@ -60,3 +60,29 @@ h6 { font-size: 10.2px; margin-top: 8.5px; margin-bottom: 8.5px; }
   background: #2a9fd6; text-align: center; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 #fbc-update button { width: 100%; padding: 10px; border: 0; background: transparent;
   color: #fff; font-size: 16px; font-weight: bold; }
+
+/* Add and Edit forms, on a phone. Flask-AppBuilder puts them in a table, and
+   Bootstrap's .table-responsive makes each cell white-space: nowrap below 768px,
+   so one long help text made the table 1500px wide: a quarter of every field
+   showed, and the labels scrolled away. So each row is stacked, with the label
+   above its field, the text wraps, and the form doesn't clip (which also cut
+   off popups such as the date picker). */
+@media screen and (max-width: 767px) {
+  form#model_form .table-responsive { overflow: visible; border: 0; }
+  form#model_form table,
+  form#model_form table > tbody,
+  form#model_form table > tbody > tr,
+  form#model_form table > tbody > tr > td { display: block; width: 100%; }
+  form#model_form table { border: 0; }
+  form#model_form table > tbody > tr { padding-bottom: 8px; border-top: 1px solid #333; }
+  form#model_form table > tbody > tr > td { border: 0; padding: 4px 8px; white-space: normal; }
+  form#model_form table > tbody > tr > td.col-lg-2 { padding-bottom: 0; }
+  form#model_form .select2-container { width: 100% !important; }
+  form#model_form input.form-control,
+  form#model_form select.form-control,
+  form#model_form textarea.form-control { width: 100%; }
+  /* A field the size of a thumb, and text of 16px so iOS doesn't zoom in on it. */
+  form#model_form input.form-control,
+  form#model_form select.form-control { height: 44px; font-size: 16px; }
+  form#model_form textarea.form-control { font-size: 16px; }
+}

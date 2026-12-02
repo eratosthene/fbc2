@@ -1,7 +1,24 @@
+from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
 from flask_appbuilder.widgets import ListWidget
 from fbc.core import localtime
 from wtforms.fields import DateTimeLocalField as WTFDateTimeLocalField
 from wtforms.widgets import DateTimeLocalInput, TextArea
+
+
+class InputModeTextWidget(BS3TextFieldWidget):
+    """
+    Flask-AppBuilder's text input, asking a phone for a number keypad
+    (inputmode="decimal" or "numeric"). It stays a text input, so nothing
+    about what is accepted changes. The decimal keypad has no minus sign, so
+    only fields that are never negative use it (see CustomModelView.input_modes).
+    """
+
+    def __init__(self, inputmode):
+        self.inputmode = inputmode
+
+    def __call__(self, field, **kwargs):
+        kwargs.setdefault("inputmode", self.inputmode)
+        return super().__call__(field, **kwargs)
 
 
 class BS3DateTimeLocalFieldWidget(DateTimeLocalInput):

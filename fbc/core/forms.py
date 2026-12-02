@@ -88,6 +88,11 @@ class CustomModelView(ModelView):
     # column is marked @renders on the model instead.
     sort_by = {}
 
+    # Fields of the Add and Edit forms that are never negative, mapped to the
+    # keypad a phone should show: "decimal" or "numeric" (see
+    # InputModeTextWidget). Left out: any field that may take a minus sign.
+    input_modes = {}
+
     def _get_list_widget(self, *args, **kwargs):
         # Flask-AppBuilder passes the sort column on by name.
         column = kwargs.get("order_column")
@@ -126,6 +131,18 @@ class CustomModelView(ModelView):
     def back_to_list(self):
         """Redirect to the list the owner came from: for the last step on an item."""
         return redirect(self.list_url_came_from())
+
+    def _init_forms(self):
+        super()._init_forms()
+        from fbc.core.widgets import InputModeTextWidget
+
+        for form in (self.add_form, self.edit_form):
+            for column, mode in self.input_modes.items():
+                field = getattr(form, column, None)
+                # An UnboundField, until the form is made; its widget is
+                # what renders the input.
+                if field is not None and "widget" in getattr(field, "kwargs", {}):
+                    field.kwargs["widget"] = InputModeTextWidget(mode)
 
     def _init_properties(self):
         """

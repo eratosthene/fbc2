@@ -1,0 +1,52 @@
+"""Add and Edit forms on a phone: stacked rows, and a number keypad where safe.
+
+The CSS test reads the stylesheet as text; how the form looks needs a browser
+at phone width.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+from auth import signed_in_client
+
+import fbc
+from fbc.models.inventory import Unit
+
+CSS = (Path(__file__).resolve().parent.parent / "fbc/static/css/fbc.css").read_text()
+
+
+@pytest.fixture
+def client(app):
+    return signed_in_client(app)
+
+
+def test_form_rows_are_stacked_and_wrap_under_768px():
+    block = CSS[CSS.rindex("@media screen and (max-width: 767px)") :]
+    assert re.search(
+        r"form#model_form table > tbody > tr > td\s*\{[^}]*white-space:\s*normal",
+        block,
+    )
+    assert "display: block" in block
+    assert "form#model_form .select2-container" in block
+
+
+def _unit_edit_html(client):
+    unit = Unit(name="U", retail_price=5.0)
+    fbc.db.session.add(unit)
+    fbc.db.session.commit()
+    return client.get("/unitmodelview/edit/%d" % unit.id).get_data(as_text=True)
+
+
+def _input_tag(html, field_id):
+    return re.search(r'<input[^>]*id="%s"[^>]*>' % field_id, html).group(0)
+
+
+def test_unit_prices_ask_for_a_decimal_keypad(client):
+    html = _unit_edit_html(client)
+    assert 'inputmode="decimal"' in _input_tag(html, "retail_price")
+
+
+def test_fields_that_can_be_negative_get_no_keypad_hint(client):
+    html = _unit_edit_html(client)
+    assert "inputmode" not in _input_tag(html, "name")

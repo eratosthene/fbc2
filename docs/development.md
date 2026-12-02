@@ -917,3 +917,11 @@ docker compose -f docker/compose.dev.yml exec app python dev-scripts/fake_ebay.p
 
 Each takes `--help`. With eBay and Discogs not connected, Ship This can't
 look up the order's earnings, so enter Net Sold yourself.
+
+## Number keypads on phone forms
+
+A `CustomModelView` can set `input_modes`, a dict of column name to `"decimal"`
+or `"numeric"`. Those fields get `inputmode` on their text input, so a phone
+shows a number keypad. Only list a column that is never negative: the iOS
+keypad has no minus sign. The stacked layout of Add and Edit forms below 768px
+is in `fbc/static/css/fbc.css`, under `form#model_form`.
