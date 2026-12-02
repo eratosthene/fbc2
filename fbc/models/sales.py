@@ -17,6 +17,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 
+# SalesReceipt.event names Event, which has to be mapped by the time it is used.
+import fbc.models.events  # noqa: F401
+
 # SalesReceiptLine.kind is eBay's transactionType (SALE, SHIPPING_LABEL,
 # REFUND, NON_SALE_CHARGE...) for a whole transaction, or one of these.
 FEE = "FEE"  # one of eBay's fees, taken out of a sale
@@ -265,6 +268,14 @@ class SalesReceipt(Model):
     payment_reference = Column(String(100))
     # The fee that really came off, when it differs from the method's.
     payment_fee_override = Column(Float)
+    # An in-person sale (the Point of Sale): the Event it was made at, the
+    # sales tax charged on top of Sold Price, and the ID the page made for
+    # the sale, so saving it twice can't make two receipts. The tax is money
+    # owed, so it's in none of Sold Price, Net Sold or the lines.
+    event_id = Column(Integer, ForeignKey("event.id", ondelete="SET NULL"), index=True)
+    event = relationship("Event")
+    sales_tax = Column(Float)
+    sale_id = Column(String(36), unique=True)
     # Hidden from the lists by default; see fbc/sales/archive.py.
     archived = Column(
         Boolean, nullable=False, default=False, server_default=false(), index=True
@@ -289,6 +300,12 @@ class SalesReceipt(Model):
         if self.discogs_orders:
             return "Discogs"
         return ""
+
+    def where_sold(self):
+        """Where it sold, for people: the Event of an in-person sale, else marketplace()."""
+        if self.event is not None:
+            return self.event.name
+        return self.marketplace()
 
     def order_receipts(self):
         """
@@ -408,7 +425,9 @@ class SalesReceipt(Model):
     def __repr__(self):
         ret = str(self.date)
         orders = self.ebay_orders or self.discogs_orders
-        if orders:
+        if self.event is not None:
+            ret = ret + " [" + self.event.name[:45] + "] "
+        elif orders:
             first = orders[0]
             title = first.title if self.ebay_orders else first.fmt_title()
             ret = ret + " [" + first.order_id + "|" + (title or "")[:45]
@@ -455,11 +474,10 @@ class SalesReceipt(Model):
             return ret
 
     def link_column(self, markup=True):
-        ret = "<br>".join(
-            part
-            for part in (self.fmt_ebay_order(False), self.fmt_discogs_order(False))
-            if part
-        )
+        parts = [self.fmt_ebay_order(False), self.fmt_discogs_order(False)]
+        if self.event is not None:
+            parts.append(Markup.escape(self.event.name))
+        ret = "<br>".join(str(part) for part in parts if part)
         if markup:
             return Markup(ret)
         else:

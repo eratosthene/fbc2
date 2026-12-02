@@ -243,7 +243,8 @@ made smaller, then cut short. The font is Noto Sans, so Latin, Greek
 and Cyrillic letters print as they are; others, such as Japanese, print as "?". A tag with no Retail Price prints no price.
 
 The QR code holds a link to the Unit, `/u/<id>`, which opens the Unit's page
-after you sign in. Set `PUBLIC_URL` in `config.py` to the address a phone uses to
+after you sign in, or, while an Event is active and the Unit is unsold, adds
+the Unit to the Point of Sale cart. Set `PUBLIC_URL` in `config.py` to the address a phone uses to
 reach the site, such as `https://fbc.example.com`, before you print: tags keep
 the link they were printed with, and without it the link is built from the
 address you had the page open at.
@@ -1330,8 +1331,55 @@ a sales tax rate. There's no venue.
   FBC doesn't look rates up. Sales tax is money you owe, so it's kept out of
   sales and profit.
 - **Active.** One Event at a time can be marked Active. That's the one the
-  Point of Sale and tag scans will use. Marking an Event Active clears the
+  Point of Sale and tag scans use. Marking an Event Active clears the
   others.
+
+## Point of Sale
+
+Sales > Point of Sale is the screen for the table, built for a phone or tablet.
+It needs an Event marked Active (see Events). Everything you do on it is a
+cart of Units; **Save sale** turns the cart into one Sales Receipt. It's for
+records only: Other Items are never on it.
+
+**Adding a Unit.** Only an unsold Unit can be added, by any of these:
+
+- **Scan a tag.** The phone's camera app opens the tag's `/u/<id>` link, and
+  while an Event is active that adds the Unit to the cart. The page's own
+  **Scan** button reads a tag with the browser's QR reader, where the browser
+  has one (Chrome on Android does; Safari on iPhone doesn't, so use the
+  camera app there).
+- **Type to search.** For a Unit with no tag, such as a discount bin record.
+  Type part of the artist or title, in any order ("train coltrane"). It looks
+  at the Discogs artist and title the tags use and at the Unit's own name.
+  Each result shows artist, title, pressing, grades, Storage Box and Retail
+  Price, so you can pick the right copy.
+- **Storage Box.** Pick a box to limit the search to it. With a box and
+  nothing typed, it lists what's in the box.
+- **Unit #.** Type a Unit's number and press Add.
+
+**Prices.** Each Unit starts at its Retail Price. Set a final price per item
+for a haggled sale, or type a **Total for the cart** and it's spread over the
+items in proportion to their Retail Prices (the weighting a combined Sales
+Receipt uses), to the cent. Each Unit keeps its own Sold Price.
+
+**Sales tax.** The rate starts as the Event's and can be changed for this
+sale. The tax is worked out on the items' prices and saved on the Sales Receipt
+as Sales Tax, apart from Sold Price. It isn't part of Sold Price, Net Sold or
+profit, since it's money you owe. The page shows what the buyer pays.
+
+**Payment.** Choose the Payment Method and type its reference (the payment
+app's transaction ID), if any. The method's fee is taken off as a fee line on
+the receipt, as in Payment methods and their fees above, worked out on the
+items' prices. If the fee really came to something else, type it in **Fee, if
+not the usual**.
+
+**Saving.** The receipt is dated today and shows the Event as where it sold.
+The Units are marked sold, each with its Sold Price. The cart is kept in the
+phone, so reloading the page or losing signal doesn't lose it. Each cart has
+an ID made by the page, so pressing Save twice, or again after a lost
+reply, saves one receipt. If a Unit sold meanwhile (on eBay, say), Save
+refuses the cart and says which. Ending the Units' eBay and Discogs listings
+after the sale isn't part of this yet.
 
 ## Reports
 
