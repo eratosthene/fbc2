@@ -28,6 +28,8 @@ class CsvDownload:
         args = [period]
         if self.csv_report == "aging":
             args.append(reports.old_after_months(request.args.get("old")))
+        if self.csv_report == "events":
+            args.append(request.args.get("event", type=int))
         name, rows = getattr(report_csv, self.csv_report)(*args)
         return self._csv_response(name, rows)
 
@@ -160,4 +162,26 @@ class SuppliesReportView(CsvDownload, BaseView):
             presets=reports.PRESETS,
             groups=reports.GROUPS,
             **reports.supplies_report(period),
+        )
+
+
+class EventsReportView(CsvDownload, BaseView):
+    """Reports > Events: is each Event profitable?"""
+
+    csv_report = "events"
+    route_base = "/eventsreport"
+    default_view = "report"
+
+    @expose("/")
+    @has_access
+    def report(self):
+        period = reports.Period(request.args)
+        event_id = request.args.get("event", type=int)
+        return self.render_template(
+            "reports/events.html",
+            period=period,
+            presets=reports.PRESETS,
+            groups=reports.GROUPS,
+            event_id=event_id,
+            **reports.events_report(period, event_id),
         )

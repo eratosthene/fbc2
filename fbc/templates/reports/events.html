@@ -1,0 +1,76 @@
+{% extends "appbuilder/base.html" %}
+{% from "reports/_macros.html" import money %}
+{% set extra = {'event': chosen.id} if chosen else {} %}
+{% block content %}
+<h2>Events <small>{% if chosen %}{{ chosen.name }}{% else %}{{ period.label() }}{% endif %}</small></h2>
+{% if period.notice %}<div class="alert alert-warning">{{ period.notice }} Showing {{ period.label() }}.</div>{% endif %}
+{% include "reports/_period.html" %}
+
+<form class="form-inline hidden-print" method="get" style="margin-bottom: 15px">
+  <label>One Event
+    <select class="form-control input-sm" name="event" onchange="this.form.submit()">
+      <option value="">All Events starting in the period</option>
+      {% for e in events %}<option value="{{ e.id }}" {{ 'selected' if chosen and chosen.id == e.id }}>{{ e.name }} ({{ e.fmt_dates() }})</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button class="btn btn-default btn-sm" type="submit">Show</button></noscript>
+</form>
+
+{% if rows %}
+<div style="overflow-x: auto">
+<table class="table table-bordered table-condensed table-striped" style="width: auto">
+  <tr>
+    <th>Event</th><th>Dates</th><th class="text-right">Days</th>
+    <th class="text-right">Units sold</th><th class="text-right">Sold for</th>
+    <th class="text-right">Payment fees</th><th class="text-right">Net sold</th>
+    <th class="text-right">Cost of the Units sold</th>
+    <th class="text-right">Entry fee</th><th class="text-right">Other Expenses</th>
+    <th class="text-right">Profit, cost of goods</th><th class="text-right">Profit, cash</th>
+    <th class="text-right">Sold for per day</th><th class="text-right">Profit per day</th>
+    <th class="text-right">Sales tax collected</th>
+  </tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.event.name }}</td><td>{{ r.event.fmt_dates() }}</td><td class="text-right">{{ r.days }}</td>
+    <td class="text-right">{{ r.units }}</td><td class="text-right">{{ money(r.gross) }}</td>
+    <td class="text-right">{{ money(r.payment_fees) }}</td><td class="text-right">{{ money(r.net) }}</td>
+    <td class="text-right">{{ money(r.cogs) }}</td>
+    <td class="text-right">{{ money(r.entry_fee) }}</td><td class="text-right">{{ money(r.other_expenses) }}</td>
+    <td class="text-right {{ 'text-success' if r.cogs_profit > 0 else 'text-danger' if r.cogs_profit < 0 }}"><b>{{ money(r.cogs_profit) }}</b></td>
+    <td class="text-right">{{ money(r.cash_profit) }}</td>
+    <td class="text-right">{{ money(r.gross_per_day) }}</td>
+    <td class="text-right {{ 'text-success' if r.profit_per_day > 0 else 'text-danger' if r.profit_per_day < 0 }}"><b>{{ money(r.profit_per_day) }}</b></td>
+    <td class="text-right">{{ money(r.sales_tax) }}</td>
+  </tr>
+  {% endfor %}
+  {% if rows|length > 1 %}
+  <tr>
+    <th>Total</th><td></td><th class="text-right">{{ total.days }}</th>
+    <th class="text-right">{{ total.units }}</th><th class="text-right">{{ money(total.gross) }}</th>
+    <th class="text-right">{{ money(total.payment_fees) }}</th><th class="text-right">{{ money(total.net) }}</th>
+    <th class="text-right">{{ money(total.cogs) }}</th>
+    <th class="text-right">{{ money(total.entry_fee) }}</th><th class="text-right">{{ money(total.other_expenses) }}</th>
+    <th class="text-right">{{ money(total.cogs_profit) }}</th><th class="text-right">{{ money(total.cash_profit) }}</th>
+    <th class="text-right">{{ money(total.gross_per_day) }}</th><th class="text-right">{{ money(total.profit_per_day) }}</th>
+    <th class="text-right">{{ money(total.sales_tax) }}</th>
+  </tr>
+  {% endif %}
+</table>
+</div>
+<p class="text-muted">
+  Best profit per day first; green is a profit, red a loss. <b>Sold for</b>
+  and <b>Net sold</b> are the Event's Sales Receipts (Other Items never count);
+  <b>Payment fees</b> are already out of Net sold. <b>Cost of the Units
+  sold</b> is each Unit's share of its Purchase Lot's price, as in Profit
+  &amp; Loss. <b>Entry fee</b> and <b>Other Expenses</b> are the Expenses
+  linked to the Event. <b>Profit, cost of goods</b> is Net sold less that cost
+  and those Expenses. <b>Profit, cash</b> is Net sold less the Event's
+  Expenses only, as Lots aren't bought for an Event. Per day counts every day
+  of the Event. <b>Sales tax collected</b> is kept out of sales and profit:
+  it is money to remit. Sell-through isn't shown, as every Event gets the
+  whole collection.
+</p>
+{% else %}
+<p>No Events {% if chosen %}match.{% else %}start in this period.{% endif %}</p>
+{% endif %}
+{% endblock %}

@@ -163,6 +163,79 @@ def sales(period):
     return "sales", rows
 
 
+def events(period, event_id=None):
+    d = reports.events_report(period, event_id)
+    rows = [
+        [
+            "Event",
+            "Start",
+            "End",
+            "Days",
+            "Sales Receipts",
+            "Units sold",
+            "Sold for",
+            "Payment fees",
+            "Net sold",
+            "Cost of the Units sold",
+            "Entry fee",
+            "Other Expenses",
+            "Profit, cost of goods",
+            "Profit, cash",
+            "Sold for per day",
+            "Profit per day",
+            "Sales tax collected",
+        ]
+    ]
+    for r in d["rows"]:
+        e = r["event"]
+        rows.append(
+            [e.name, e.start_date.isoformat(), e.end_date.isoformat()]
+            + [
+                r[k]
+                for k in (
+                    "days",
+                    "receipts",
+                    "units",
+                    "gross",
+                    "payment_fees",
+                    "net",
+                    "cogs",
+                    "entry_fee",
+                    "other_expenses",
+                    "cogs_profit",
+                    "cash_profit",
+                    "gross_per_day",
+                    "profit_per_day",
+                    "sales_tax",
+                )
+            ]
+        )
+    t = d["total"]
+    rows.append(
+        ["Total", "", ""]
+        + [
+            t[k]
+            for k in (
+                "days",
+                "receipts",
+                "units",
+                "gross",
+                "payment_fees",
+                "net",
+                "cogs",
+                "entry_fee",
+                "other_expenses",
+                "cogs_profit",
+                "cash_profit",
+                "gross_per_day",
+                "profit_per_day",
+                "sales_tax",
+            )
+        ]
+    )
+    return "events", rows
+
+
 def aging(period, old_after=reports.OLD_AFTER_MONTHS):
     d = reports.aging(period, old_after)
     rows = [["Age of stock", "Units", "Cost", "Retail"]]
