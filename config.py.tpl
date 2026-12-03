@@ -284,3 +284,11 @@ DISCOGS_SETTINGS = {
 # they were printed with. To try the dev app on a phone, see "Trying the app on a
 # phone" in docs/development.md.
 # PUBLIC_URL = ''
+
+# How long a phone (or any browser) stays signed in, counted from its last visit.
+# Without this it is 30 days. The phone's own screen lock is the protection, so
+# lower it if a phone is lost, or to sign out sooner. A number of seconds works
+# too: FBC_CONFIG_PERMANENT_SESSION_LIFETIME=604800 is a week. Signing out also
+# clears what the app saved on the phone (docs/using.md).
+# from datetime import timedelta
+# PERMANENT_SESSION_LIFETIME = timedelta(days=30)

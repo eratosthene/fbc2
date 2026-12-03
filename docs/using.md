@@ -1380,8 +1380,8 @@ a sales tax rate. There's no venue.
 
 fbc can be installed like an app: an "FBC" icon on the home screen that opens
 full screen, without the browser's address bar. It is the same site, so
-nothing is stored on the phone beyond the page's files, and it needs the
-address to be HTTPS (the live address is).
+it needs the address to be HTTPS (the live address is). What it saves on the
+phone is under [What stays on the phone](#what-stays-on-the-phone).
 
 - **iPhone** (Safari): open the site, tap Share, then Add to Home Screen. It
   has to be Safari; other iPhone browsers can't add it.
@@ -1399,6 +1399,26 @@ After a new version is deployed, a bar at the bottom of the screen says "New
 version. Tap to refresh" the next time the app is opened. Nothing reloads until
 you tap it, so a page you are in the middle of isn't replaced. Tap it when
 you're ready.
+
+### What stays on the phone
+
+- **Signed in for 30 days.** A phone stays signed in for 30 days after its last
+  visit, even when the app or browser is closed. The phone's own screen lock is
+  what protects it, so use one. To sign a lost phone out, the person who runs
+  the server changes `SECRET_KEY`, which signs every phone and browser out (see
+  [production.md](production.md)).
+- **What is saved.** Only what a price tag or a table sign already shows: a
+  Unit's number, artist, title, pressing, grades, Storage Box and Retail
+  Price, and, once the Point of Sale can work with no signal, sales waiting
+  to send. Today that is the Point of Sale's cart. Never a cost, a purchase
+  price, a buyer, a receipt, or anything from eBay or Discogs. The pages
+  themselves always come from the server.
+- **Signing out clears it.** Logout removes the saved cart (and later the saved
+  Units) from that phone. Your preferences, such as which columns a list
+  shows, stay. If sales are waiting to send, Logout says so and doesn't sign
+  you out until they are sent, so none is lost. A phone whose sign-in simply
+  runs out keeps its saved data until you sign in again or sign out, because
+  a waiting sale must still be sent.
 
 ### Add and Edit forms on a phone
 

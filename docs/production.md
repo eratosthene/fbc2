@@ -399,6 +399,18 @@ Put each value in single quotes, so Compose leaves any `$` or `#` in it
 alone. A value that must stay a string but looks like a number needs
 double quotes inside those: `'"12345"'`.
 
+### How long a phone stays signed in
+
+A browser or phone stays signed in for 30 days after its last visit. To change
+it, set `PERMANENT_SESSION_LIFETIME` in `config.py` (a `timedelta`, such as
+`timedelta(days=7)`; the line is in `config.py.tpl`) or give a number of
+seconds in the environment: `FBC_CONFIG_PERMANENT_SESSION_LIFETIME='604800'` is
+a week. Restart the app for it to apply.
+
+Signing out ends only that browser's sign-in. To end every sign-in at once, such
+as when a phone is lost, change `SECRET_KEY` and restart: every browser is
+signed out and must sign in again.
+
 ### Log level
 
 The app logs at INFO by default: the image sets `LOG_LEVEL=info`, and with

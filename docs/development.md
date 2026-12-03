@@ -925,3 +925,31 @@ or `"numeric"`. Those fields get `inputmode` on their text input, so a phone
 shows a number keypad. Only list a column that is never negative: the iOS
 keypad has no minus sign. The stacked layout of Add and Edit forms below 768px
 is in `fbc/static/css/fbc.css`, under `form#model_form`.
+
+## What a phone keeps
+
+A phone can be lost, so what the browser saves on it is kept small and is
+cleared at sign-out (#304).
+
+- **What may be saved:** only what a price tag or a table sign shows: Unit id,
+  artist, title, pressing, grades, Storage Box and Retail Price, plus sales
+  waiting to send. **Never** a cost, a purchase price, a buyer, a receipt, an
+  address, or anything from eBay or Discogs. A Unit's page has fields that
+  must stay off: build the saved copy from a short list of fields, not from the
+  whole record.
+- **Names:** `localStorage` keys start `fbc-data-` (the Point of Sale's
+  `fbc-pos-` also counts), and IndexedDB databases start `fbc-data-`.
+  `static/js/phone-data.js` deletes those at Logout. A preference (which columns
+  a list shows) uses another name and stays.
+- **Work not yet sent:** a feature that queues something (such as #284's cash
+  sales) calls `fbcPhoneData.waiting(function () { return count; })`. While
+  the count is above zero, Logout refuses and says why.
+- **The service worker's caches hold only the app's files** (see "The
+  installable shell"), never data.
+- **A test keeps it that way:** `tests/test_phone_data.py` lists every file that
+  uses `localStorage`, `sessionStorage` or `indexedDB`. A new one fails it until
+  you have read this section and added the file, with what it saves.
+- **How long a phone stays signed in** is `PERMANENT_SESSION_LIFETIME`, 30
+  days by default (`fbc/core/phone_data.py`). Browsers that don't have
+  `indexedDB.databases()` (Firefox before 126) can't list databases, so an
+  IndexedDB copy has to be cleared by name there; do that when one exists.
