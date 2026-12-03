@@ -11,7 +11,7 @@ from flask import send_from_directory
 from flask_appbuilder import AppBuilder, Model
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
-from fbc.core import devmode, localtime, logs, pwa, settings
+from fbc.core import devmode, localtime, logs, phone_data, pwa, settings
 from fbc.sales.index import MyIndexView
 
 logging.basicConfig(format="%(asctime)s:%(levelname)s:%(name)s:%(message)s")
@@ -19,6 +19,9 @@ logging.basicConfig(format="%(asctime)s:%(levelname)s:%(name)s:%(message)s")
 logs.init_logging()
 
 app = Flask(__name__)
+# How long a phone stays signed in (#304). Its default is set first, so that
+# config.py and the environment can override it.
+phone_data.init_app(app)
 # config.py, with any FBC_CONFIG_* overrides from the environment.
 settings.load(app.config)
 # Before anything reads the eBay and Discogs settings (see fbc/core/devmode.py),

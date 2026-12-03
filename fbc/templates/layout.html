@@ -32,5 +32,6 @@ three-column row under a rule) and a banner in dev mode (see fbc/core/devmode.py
 {% endblock %}
 {% block tail %}
 {{ super() }}
+<script src="{{ url_for('static', filename='js/phone-data.js') }}" nonce="{{ baselib.get_nonce() }}"></script>
 <script src="{{ url_for('static', filename='js/pwa.js') }}" nonce="{{ baselib.get_nonce() }}"></script>
 {% endblock %}
