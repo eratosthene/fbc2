@@ -285,6 +285,27 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
         ids = ",".join(str(unit.id) for unit in items)
         return redirect(url_for("UnitTagsView.index", ids=ids))
 
+    def _card_links(self, unit):
+        """
+        The buttons on a result: Edit, Pictures and an eBay Draft, each only if
+        the person may use it. A Unit already on eBay, or sold, has no Draft
+        button, as in the Links column.
+        """
+        has = self.appbuilder.sm.has_access
+        links = {}
+        if has("can_edit", self.class_permission_name):
+            links["edit_url"] = url_for(self.endpoint + ".edit", pk=unit.id)
+        if has("can_show", "UnitPicturesView"):
+            links["pictures_url"] = url_for("UnitPicturesView.show", pk=unit.id)
+        if (
+            not unit.sold
+            and not unit.sales_receipt_id
+            and not unit.ebay_listing
+            and has("can_from_unit", "EbayDraftModelView")
+        ):
+            links["draft_url"] = url_for("EbayDraftModelView.from_unit", pk=unit.id)
+        return links
+
     @expose("/typeahead")
     @has_access
     def typeahead(self):
@@ -314,6 +335,7 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
                     # Copies bought in different lots look alike otherwise.
                     lot=unit.purchase_lot.name if unit.purchase_lot else "",
                     url=url_for(self.endpoint + ".show", pk=unit.id),
+                    **self._card_links(unit),
                 )
                 for unit in units
             ]

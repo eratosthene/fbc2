@@ -109,3 +109,31 @@ h6 { font-size: 10.2px; margin-top: 8.5px; margin-bottom: 8.5px; }
   .picture-full { max-width: 100%; height: auto; }
   .picture-button { min-height: 44px; min-width: 44px; margin: 0 4px 6px 0; padding: 8px 12px; font-size: 14px; }
 }
+
+/* A search result: the Unit's link, and below it a row of buttons a thumb can hit. */
+.typeahead-card .typeahead-main { display: block; color: inherit; }
+.typeahead-buttons { margin-top: 8px; }
+.typeahead-buttons .btn { min-height: 44px; margin: 0 6px 6px 0; padding: 10px 16px; }
+
+/* The Units lists, on a phone: the name and the price, and big icons, which
+   fit the screen without sideways swiping. The other columns are still there on a
+   computer, and a search result (above) shows the Storage Box and has the
+   Pictures and eBay Draft links the Links column had. */
+@media screen and (max-width: 767px) {
+  table [data-col="artists"], table [data-col="unit_type"],
+  table [data-col="record_grade"], table [data-col="sleeve_grade"],
+  table [data-col="dust_jacket_grade"], table [data-col="pressing"],
+  table [data-col="sold"], table [data-col="purchase_lot"],
+  table [data-col="storage_box"], table [data-col="picture_count"],
+  table [data-col="link_column"], table [data-col="discogs_genre_column"],
+  table [data-col="discogs_style_column"] { display: none; }
+  /* Bootstrap won't wrap a table cell here, so a long name made the list 800px
+     wide. The selector has to be as specific as Bootstrap's. */
+  div.table-responsive > table.table > tbody > tr > td[data-col="name"],
+  div.table-responsive > table.table > tbody > tr > td[data-col="fmt_retail_price"],
+  div.table-responsive > table.table > thead > tr > th { white-space: normal; }
+  /* Show and Edit side by side, Delete on a row of its own, so a tap meant for
+     one can't hit the other. */
+  td.row-actions .btn-group { display: flex; flex-wrap: wrap; gap: 12px 8px; width: 100px; margin: 0 auto; }
+  td.row-actions .btn-group > .btn { min-width: 44px; min-height: 44px; padding: 10px; float: none; border-radius: 4px; }
+}

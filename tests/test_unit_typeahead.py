@@ -151,3 +151,63 @@ def test_match_words_is_what_the_point_of_sale_uses(app):
     query = match_words(fbc.db.session.query(Unit), "purple prince")
 
     assert [u.id for u in query] == [unit.id]
+
+
+def test_a_result_has_edit_pictures_and_draft_links(client):
+    unit = _unit(artist="Prince", title="Purple Rain")
+
+    (card,) = _found(client, q="purple")
+
+    assert card["edit_url"].endswith("/unitmodelview/edit/%d" % unit.id)
+    assert card["pictures_url"].endswith("/unitpictures/show/%d" % unit.id)
+    assert card["draft_url"].endswith("/ebaydraftmodelview/fromunit/%d" % unit.id)
+
+
+def test_a_sold_unit_has_no_draft_link(client):
+    receipt = SalesReceipt(date=datetime.date(2026, 1, 1))
+    fbc.db.session.add(receipt)
+    fbc.db.session.commit()
+    _unit(artist="Prince", title="Purple Rain", sales_receipt_id=receipt.id)
+
+    (card,) = _found(client, q="purple")
+
+    assert "draft_url" not in card
+    assert "edit_url" in card and "pictures_url" in card
+
+
+def test_a_unit_already_on_ebay_has_no_draft_link(client):
+    from fbc.models.ebay import EbayListing
+
+    listing = EbayListing(item_id="990000000009", title="x", price=5.0, url="u")
+    fbc.db.session.add(listing)
+    fbc.db.session.commit()
+    _unit(artist="Prince", title="Purple Rain", ebay_listing_id=listing.item_id)
+
+    (card,) = _found(client, q="purple")
+
+    assert "draft_url" not in card
+
+
+def test_the_script_makes_buttons_not_a_link_inside_a_link():
+    from pathlib import Path
+
+    js = (
+        Path(__file__).resolve().parent.parent / "fbc/static/js/typeahead.js"
+    ).read_text()
+    assert "typeahead-card" in js and "edit_url" in js and "draft_url" in js
+    assert 'document.createElement("a");\n      row.className' not in js
+
+
+def test_the_units_list_marks_each_column_for_the_phone(client):
+    _unit(name="Spyro Gyra - Carnaval", pressing="1st")
+
+    html = client.get("/unitmodelview/list/").get_data(as_text=True)
+
+    assert 'data-col="pressing"' in html
+    assert 'data-col="link_column"' in html
+    assert 'class="row-actions"' in html
+    css = (
+        __import__("pathlib").Path(__file__).resolve().parent.parent
+        / "fbc/static/css/fbc.css"
+    ).read_text()
+    assert 'table [data-col="pressing"]' in css and "display: none" in css
