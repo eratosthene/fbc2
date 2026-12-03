@@ -203,6 +203,20 @@ def remove(picture):
     _unlink(*paths)
 
 
+def remove_all(unit):
+    """Delete every picture of a Unit, rows and files. Returns how many went."""
+    from fbc import db
+
+    pictures = for_unit(unit)
+    paths = []
+    for picture in pictures:
+        paths += [path(picture), original_path(picture)]
+        db.session.delete(picture)
+    db.session.flush()
+    _unlink(*paths)
+    return len(pictures)
+
+
 def make_first(picture):
     """Make this the Unit's main picture, the others keeping their order."""
     rest = [p for p in for_unit_id(picture.unit_id) if p.id != picture.id]

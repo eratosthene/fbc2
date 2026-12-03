@@ -734,6 +734,17 @@ shows on the draft and what you add there shows here. The page has the same
 add, Make main, Remove and Rotate left and right as the draft page; see
 [Pictures on an eBay Draft](#pictures-on-an-ebay-draft) for what each does.
 
+**Replacing the pictures.** **Delete all pictures**, near the top of the page,
+removes every picture of the Unit, for every marketplace, after a confirmation
+that says how many will go. Then add the newer ones. A live eBay listing keeps
+its old pictures until you press Revise pictures on eBay. A role other than
+Admin needs the new `can_clear` permission on Unit Pictures View to see it
+work. Remove asks first too.
+
+**On a phone,** each picture is scaled to the screen instead of shown at its
+real size (it is still the full file, and a tap opens it), and the buttons are
+at least 44 pixels high.
+
 **Finding Units with pictures.** Every Units list, including the Units to
 Draft lists, has a **Pictures** column before Links that counts each Unit's
 pictures; a Unit with none shows a bold 0. The column can't be sorted. In the
@@ -846,6 +857,13 @@ keeps the file you added and a copy shrunk to 2048 pixels on the long side,
 which is what goes to eBay. The folder they're in is `PICTURES_DIR`; without
 it the draft page says pictures can't be kept (see
 [Running fbc in production](production.md)).
+
+**Replacing the pictures.** While a Draft is still a draft, **Delete all
+pictures** above the pictures removes every picture of its Unit, for every
+marketplace, after a confirmation that says how many will go. Remove asks first
+too. On a phone each picture fills the screen width and the buttons are 44
+pixels high. A role other than Admin needs the new `can_clear_pictures`
+permission on eBay Draft Model View to use the button.
 
 Add pictures with the file chooser on the draft page and Add pictures. On a
 phone, **Take photo** opens the camera; each shot is added to the list, so you

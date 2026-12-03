@@ -18,21 +18,29 @@
 <hr>
 <p><a href="{{ url_for('UnitPicturesView.show', pk=draft.unit_id) }}">Pictures page</a>, to add them from a Unit and to take them to Discogs.</p>
 <h4 id="draft-pictures">Pictures <small>{{ pictures|length }} of 24. The first one is the main picture. They are kept on the Unit, so other marketplaces can use them too.</small></h4>
+{% if draft.status == "draft" and pictures %}
+<form method="post" action="{{ url_for('EbayDraftModelView.clear_pictures', pk=draft.id) }}"
+  onsubmit="return confirm('Delete all {{ pictures|length }} picture{{ '' if pictures|length == 1 else 's' }} of this Unit, for every marketplace? This can\'t be undone.')">
+  <button class="btn btn-danger picture-button">Delete all pictures</button>
+  To replace them: delete, then add the newer ones below.
+</form>
+{% endif %}
 <div class="row">
   {% for picture in pictures %}
-  <div class="col-xs-6 col-sm-3" style="margin-bottom: 15px">
+  <div class="col-xs-12 col-sm-3" style="margin-bottom: 15px">
     <a href="{{ url_for('EbayDraftModelView.picturefile', pk=draft.id, index=loop.index0) }}"><img src="{{ url_for('EbayDraftModelView.picturefile', pk=draft.id, index=loop.index0) }}" class="img-responsive img-thumbnail"></a>
     {% if draft.status == "draft" %}
     <form method="post" action="{{ url_for('EbayDraftModelView.picture', pk=draft.id, index=loop.index0, action='first') }}" style="display: inline">
-      <button class="btn btn-xs btn-default" {% if loop.first %}disabled{% endif %}>Make main</button>
+      <button class="btn btn-xs btn-default picture-button" {% if loop.first %}disabled{% endif %}>Make main</button>
     </form>
-    <form method="post" action="{{ url_for('EbayDraftModelView.picture', pk=draft.id, index=loop.index0, action='remove') }}" style="display: inline">
-      <button class="btn btn-xs btn-danger" title="Deletes it from the Unit, for every marketplace.">Remove</button>
+    <form method="post" action="{{ url_for('EbayDraftModelView.picture', pk=draft.id, index=loop.index0, action='remove') }}" style="display: inline"
+      onsubmit="return confirm('Remove this picture from the Unit, for every marketplace?')">
+      <button class="btn btn-xs btn-danger picture-button" title="Deletes it from the Unit, for every marketplace.">Remove</button>
     </form>
     {% set picture_index = loop.index0 %}
     {% for direction, label in (("left", "Rotate left"), ("right", "Rotate right")) %}
     <form method="post" action="{{ url_for('EbayDraftModelView.rotate', pk=draft.id, index=picture_index, direction=direction) }}" style="display: inline">
-      <button class="btn btn-xs btn-default">{{ label }}</button>
+      <button class="btn btn-xs btn-default picture-button">{{ label }}</button>
     </form>
     {% endfor %}
     {% endif %}
