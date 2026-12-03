@@ -75,10 +75,13 @@ row with the Actions and + buttons and the Columns button goes under them.
                 {% endif %}
                 {% for value in include_columns %}
                     {% set formatter = formatters_columns.get(value) %}
+                    {# On a phone the Storage Box column is hidden, so the box is
+                       printed under the name, to file the Unit by. #}
+                    {% set under = item['storage_box'] if value == 'name' else '' %}
                     {% if formatter %}
                         <td data-col="{{ value }}">{{ formatter(item[value]) }}</td>
                     {% else %}
-                        <td data-col="{{ value }}">{{ item[value] }}</td>
+                        <td data-col="{{ value }}">{{ item[value] }}{% if under %}<div class="row-box text-muted">{{ under }}</div>{% endif %}</td>
                     {% endif %}
                 {% endfor %}
             </tr>

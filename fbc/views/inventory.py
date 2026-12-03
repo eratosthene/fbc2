@@ -312,13 +312,17 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
         """
         The Units the list's search box finds as you type: any Unit, sold or
         not, whose artist, title or name has each word, optionally in one
-        Storage Box. Each card has the link to its page.
+        Storage Box. Each card has the link to its page. The list's filters
+        in the URL (`_flt_...`, `archived`) narrow it, so a search only finds
+        Units the list shows.
         """
         box = request.args.get("box", "")
         text = request.args.get("q", "")
         if not text.split() and not box.isdigit():
             return jsonify(units=[])
-        query = self.datamodel.session.query(Unit)
+        query = self.datamodel.apply_filters(
+            self.datamodel.session.query(Unit), self._filters_of_list()
+        )
         if box.isdigit():
             query = query.filter(Unit.storage_box_id == int(box))
         units = (

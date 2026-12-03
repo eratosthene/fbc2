@@ -211,3 +211,76 @@ def test_the_units_list_marks_each_column_for_the_phone(client):
         / "fbc/static/css/fbc.css"
     ).read_text()
     assert 'table [data-col="pressing"]' in css and "display: none" in css
+
+
+# Searching inside the list's filters (#314).
+
+
+def test_the_search_stays_inside_the_lists_filters(client):
+    box = StorageBox(name="Jazz")
+    fbc.db.session.add(box)
+    fbc.db.session.commit()
+    inside = _unit(name="Blue Monk", box=box, record_grade="NM")
+    _unit(name="Blue Train", box=box, record_grade="VG")
+    _unit(name="Blue Moon", record_grade="NM")
+
+    assert len(_found(client, q="blue")) == 3
+    assert len(_found(client, q="blue", **{"_flt_0_record_grade": "NM"})) == 2
+    only_box = _found(
+        client, q="blue", **{"_flt_0_storage_box": box.id, "_flt_1_record_grade": "NM"}
+    )
+    assert [u["id"] for u in only_box] == [inside.id]
+
+
+def test_a_filter_the_search_panel_does_not_offer_is_ignored(client):
+    _unit(name="Blue Monk")
+
+    assert len(_found(client, q="blue", **{"_flt_0_nonsense": "x"})) == 1
+
+
+def test_the_search_leaves_out_archived_units_like_the_list(client):
+    shown = _unit(name="Blue Monk")
+    hidden = _unit(name="Blue Train", archived=True)
+
+    assert [u["id"] for u in _found(client, q="blue")] == [shown.id]
+    both = {u["id"] for u in _found(client, q="blue", archived="all")}
+    assert both == {shown.id, hidden.id}
+    only = _found(client, q="blue", **{"_flt_0_archived": "y"})
+    assert [u["id"] for u in only] == [hidden.id]
+
+
+def test_a_task_list_searches_only_its_own_units(client):
+    # Units needing Drafts leaves out the sold ones.
+    inside = _unit(name="Blue Monk")
+    _unit(name="Blue Train", sold=True)
+
+    response = client.get("/unitsneedingdraftsview/typeahead?q=blue")
+
+    assert [u["id"] for u in response.get_json()["units"]] == [inside.id]
+
+
+def test_the_script_sends_the_lists_filters_and_the_page_says_so():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent / "fbc"
+    js = (root / "static/js/typeahead.js").read_text()
+    assert '"_flt_"' in js and '"archived"' in js and "window.location.search" in js
+    assert 'id="typeahead-note"' in (root / "templates/unit/list.html").read_text()
+
+
+def test_a_phone_prints_the_storage_box_under_the_name(client):
+    box = StorageBox(name="Shelf 7")
+    fbc.db.session.add(box)
+    fbc.db.session.commit()
+    _unit(name="Spyro Gyra - Carnaval", box=box)
+    _unit(name="Loose one")
+
+    html = client.get("/unitmodelview/list/").get_data(as_text=True)
+
+    assert html.count('class="row-box text-muted"') == 1
+    assert "Shelf 7</div>" in html
+    css = (
+        __import__("pathlib").Path(__file__).resolve().parent.parent
+        / "fbc/static/css/fbc.css"
+    ).read_text()
+    assert ".row-box { display: none; }" in css
