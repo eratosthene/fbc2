@@ -1,6 +1,6 @@
 // The Units list's search box (#296): as you type, the Units whose artist,
 // title or name have every word, optionally in one Storage Box, each linking to
-// its page. The same matching as the Point of Sale's search; the server does it.
+// its page, with buttons for its Edit page, Pictures and eBay Draft. The same matching as the Point of Sale's search; the server does it.
 (function () {
   var root = document.getElementById("typeahead");
   if (!root) return;
@@ -29,12 +29,24 @@
       return;
     }
     units.forEach(function (u) {
-      var row = document.createElement("a");
-      row.className = "list-group-item";
-      row.href = u.url;
-      add(row, "b", u.artist + " – " + u.title);
-      if (u.sold) add(row, "span", " sold", "label label-default typeahead-sold");
-      add(row, "div", "#" + u.id + " · " + describe(u), "text-muted");
+      // A card, not one big link: it has buttons of its own, and a link can't
+      // hold another link.
+      var row = document.createElement("div");
+      row.className = "list-group-item typeahead-card";
+      var main = document.createElement("a");
+      main.className = "typeahead-main";
+      main.href = u.url;
+      add(main, "b", u.artist + " – " + u.title);
+      if (u.sold) add(main, "span", " sold", "label label-default typeahead-sold");
+      add(main, "div", "#" + u.id + " · " + describe(u), "text-muted");
+      row.appendChild(main);
+      var buttons = add(row, "div", "", "typeahead-buttons");
+      [["Edit", u.edit_url], ["Pictures", u.pictures_url], ["eBay Draft", u.draft_url]]
+        .forEach(function (b) {
+          if (!b[1]) return;
+          var link = add(buttons, "a", b[0], "btn btn-default");
+          link.href = b[1];
+        });
       results.appendChild(row);
     });
   }

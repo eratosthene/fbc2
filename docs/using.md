@@ -240,6 +240,17 @@ word to narrow it. It is the same search as the Point of Sale's, and the
 Search panel still has every other filter. To give another role the box, give
 it the `can_typeahead` permission on the Units views (Admin has it).
 
+Under each result are buttons for **Edit**, **Pictures** and **eBay Draft**, each
+only if you may use it. eBay Draft is the same as List on eBay in the Links
+column: it opens the Unit's draft, making one if there isn't one yet. A Unit
+that is sold or already on eBay has no eBay Draft button.
+
+On a phone the Units lists show only the name and the price, so they fit the
+screen without swiping. The show, edit and delete icons are bigger, with Show
+and Edit side by side and Delete on a row of its own. The other columns are
+still there on a computer. A search result shows the Storage Box and has the
+Pictures and eBay Draft links the Links column had.
+
 ### Price tags
 
 Print price tags for the boxes: Units list > select Units > **Print Price
