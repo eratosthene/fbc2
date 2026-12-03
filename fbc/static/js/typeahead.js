@@ -1,6 +1,7 @@
 // The Units list's search box (#296): as you type, the Units whose artist,
 // title or name have every word, optionally in one Storage Box, each linking to
 // its page, with buttons for its Edit page, Pictures and eBay Draft. The same matching as the Point of Sale's search; the server does it.
+// Only Units the list below would show, given its filters (#314).
 (function () {
   var root = document.getElementById("typeahead");
   if (!root) return;
@@ -50,13 +51,29 @@
       results.appendChild(row);
     });
   }
+  // The list's own filters (Search panel, Show archived) are in this page's
+  // address. They go to the server with each search, so it only finds Units
+  // the list below would show.
+  function listFilters() {
+    var kept = new URLSearchParams();
+    new URLSearchParams(window.location.search).forEach(function (value, key) {
+      if (key.indexOf("_flt_") === 0 || key === "archived") kept.append(key, value);
+    });
+    return kept;
+  }
+  var note = document.getElementById("typeahead-note");
+  if (note && Array.from(listFilters().keys()).some(function (k) { return k.indexOf("_flt_") === 0; })) {
+    note.hidden = false;
+  }
   function search() {
     var q = input.value.trim();
     var b = box.value;
     if (!q && !b) { latest++; show([], false); return; }
     var mine = ++latest;
-    var query = "?q=" + encodeURIComponent(q) + "&box=" + encodeURIComponent(b);
-    fetch(url + query, { credentials: "same-origin" })
+    var params = listFilters();
+    params.set("q", q);
+    params.set("box", b);
+    fetch(url + "?" + params.toString(), { credentials: "same-origin" })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         // A slow answer to an older search must not replace a newer one.

@@ -18,6 +18,7 @@ import datetime
 from flask import request, url_for
 from flask_appbuilder.actions import action
 from flask_appbuilder.models.sqla.filters import FilterNotEqual
+from flask_appbuilder.urltools import get_filter_args
 from sqlalchemy import and_, exists, func, or_
 
 DEFAULT_DAYS = 365
@@ -241,7 +242,10 @@ class ArchivableViewMixin:
 
     def _hides_archived(self, filters):
         """Whether this request is this view's own list, with no say on Archived."""
-        if request.endpoint != self.endpoint + ".list":
+        if request.endpoint not in (
+            self.endpoint + ".list",
+            self.endpoint + ".typeahead",
+        ):
             return False
         if request.args.get("archived") == "all":
             return False
@@ -268,6 +272,19 @@ class ArchivableViewMixin:
                     url_for(self.endpoint + ".list", **args),
                 )
         return super().render_template(template, **kwargs)
+
+    def _filters_of_list(self):
+        """
+        The filters the list would use for this request's `_flt_` and
+        `archived` arguments: its own base filters, the ones in the URL, and
+        the Archived default. The Units search box (static/js/typeahead.js)
+        sends the list's arguments, so it only finds what the list shows.
+        """
+        get_filter_args(self._filters)
+        filters = self._filters.get_joined_filters(self._base_filters)
+        if self._hides_archived(filters):
+            filters.add_filter("archived", FilterNotEqual, "y")
+        return filters
 
     def _get_list_widget(self, filters, *args, **kwargs):
         if self._hides_archived(filters):
