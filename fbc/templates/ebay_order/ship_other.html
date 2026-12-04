@@ -1,19 +1,20 @@
 {% extends "appbuilder/base.html" %}
 {% from "sales_receipt/lines.html" import lines_table, money %}
 {% block content %}
+<div class="ship-page">
 <h3>Ship This: Other Item</h3>
 <p>Buy the shipping label on eBay before shipping this here; the earnings below
 come from eBay and only take the label off once it's bought. An Other Item isn't
 a record, so it doesn't change stock, cost or profit for records.</p>
 
-<table class="table table-bordered table-condensed" style="width: auto">
-  <tr><th>Order</th><th>Date</th><th>Items</th><th>Sold Price</th><th>Shipping paid</th></tr>
+<table class="table table-bordered table-condensed ship-table table-stack">
+  <tr class="stack-head"><th>Order</th><th>Date</th><th>Items</th><th>Sold Price</th><th>Shipping paid</th></tr>
   <tr>
-    <td>{{ order.fmt_url() }}</td>
-    <td>{{ order.created_time | localtime }}</td>
-    <td>{% for item in order.items %}{% if not loop.first %}<br>{% endif %}{{ item.title }}{% if item.quantity > 1 %} &times;{{ item.quantity }}{% endif %}{% else %}{{ order.title }}{% endfor %}</td>
-    <td class="text-right">{{ order.fmt_price() }}</td>
-    <td class="text-right">{% if order.shipping is not none %}{{ money(order.shipping) }}{% endif %}</td>
+    <td data-label="Order">{{ order.fmt_url() }}</td>
+    <td data-label="Date">{{ order.created_time | localtime }}</td>
+    <td data-label="Items">{% for item in order.items %}{% if not loop.first %}<br>{% endif %}{{ item.title }}{% if item.quantity > 1 %} &times;{{ item.quantity }}{% endif %}{% else %}{{ order.title }}{% endfor %}</td>
+    <td class="text-right" data-label="Sold Price">{{ order.fmt_price() }}</td>
+    <td class="text-right" data-label="Shipping paid">{% if order.shipping is not none %}{{ money(order.shipping) }}{% endif %}</td>
   </tr>
 </table>
 <p>Buyer: {{ order.buyer }}</p>
@@ -38,24 +39,24 @@ item, then try again.</div>
 {% endif %}
 
 <form method="post" action="{{ url_for('EbayOrderModelView.ship', pk=order.order_id) }}">
-  <div class="form-group" style="max-width: 200px">
+  <div class="form-group ship-net-sold">
     <label for="net_sold">Net Sold</label>
-    <input type="text" id="net_sold" name="net_sold" class="form-control" required
+    <input type="text" inputmode="decimal" id="net_sold" name="net_sold" class="form-control" required
       value="{% if values is not none %}{{ values.get('net_sold', '') }}{% elif earnings.net is not none %}{{ '%.2f'|format(earnings.net) }}{% endif %}">
   </div>
   <h4>Supplies used</h4>
   {% if supplies %}
   <p>Enter how many of each were used; a record's size doesn't apply here, so
   none is filled in. Count single uses, like labels, not rolls.</p>
-  <table class="table table-bordered table-condensed" style="width: auto">
-    <tr><th>Supply</th><th>In stock</th><th>Used</th></tr>
+  <table class="table table-bordered table-condensed ship-table table-stack">
+    <tr class="stack-head"><th>Supply</th><th>In stock</th><th>Used</th></tr>
     {% for supply, count in supplies %}
     <tr>
       <td><label for="supply-{{ supply.id }}">{{ supply.name }}</label></td>
-      <td>{{ supply.fmt_quantity() }}</td>
-      <td><input type="number" min="0" step="1" id="supply-{{ supply.id }}"
+      <td data-label="In stock">{{ supply.fmt_quantity() }}</td>
+      <td data-label="Used"><input type="number" inputmode="numeric" min="0" step="1" id="supply-{{ supply.id }}"
         name="supply-{{ supply.id }}" value="{{ values.get('supply-%d' % supply.id, count) if values is not none else count }}"
-        class="form-control input-sm" style="width: 6em"></td>
+        class="form-control input-sm ship-small"></td>
     </tr>
     {% endfor %}
   </table>
@@ -66,7 +67,10 @@ item, then try again.</div>
   <p>Shipping records one Sales Receipt for Net Sold, with eBay's earnings lines
   (and a manual adjustment line if Net Sold differs from them), marks the Other
   Item sold with it and takes the supplies used out of stock.</p>
-  <button name="action" value="ship" class="btn btn-primary" {% if missing_items %}disabled{% endif %}>Ship</button>
-  <a href="{{ url_for('EbayOrderModelView.list') }}" class="btn btn-default">Cancel</a>
+  <div class="ship-actions">
+    <button name="action" value="ship" class="btn btn-primary" {% if missing_items %}disabled{% endif %}>Ship</button>
+    <a href="{{ url_for('EbayOrderModelView.list') }}" class="btn btn-default">Cancel</a>
+  </div>
 </form>
+</div>
 {% endblock %}

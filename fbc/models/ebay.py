@@ -326,12 +326,12 @@ class EbayOrder(Model):
                 + url_for(
                     "SalesReceiptModelView.show", pk=str(self.sales_receipts[0].id)
                 )
-                + '">Sales&nbsp;Receipt</a>'
+                + '" class="btn btn-default btn-sm">Sales&nbsp;Receipt</a>'
             )
         return Markup(
             '<a href="'
             + url_for("EbayOrderModelView.ship", pk=self.order_id)
-            + '">Ship&nbsp;This</a>'
+            + '" class="btn btn-primary btn-sm">Ship&nbsp;This</a>'
         )
 
 
