@@ -37,9 +37,12 @@
     var facts = [];
     if (server.first) facts.push(server.first.duration ? "first request of its worker" : "worker already running");
     if (server.worker_age) facts.push("worker up " + Math.round(server.worker_age.duration / 1000) + " s");
+    if (server.db_queries && server.db) {
+      facts.push(server.db_queries.description + " queries took " + secs(server.db.duration) + " in the database");
+    }
     if (server.units) facts.push(server.units.description + " Units");
     if (server.sales_receipts) facts.push(server.sales_receipts.description + " Sales Receipts");
-    var skip = { total: 1, first: 1, worker_age: 1, units: 1, sales_receipts: 1 };
+    var skip = { total: 1, first: 1, worker_age: 1, units: 1, sales_receipts: 1, db: 1, db_queries: 1 };
     var slow = (nav.serverTiming || [])
       .filter(function (e) { return !skip[e.name] && e.duration > 0; })
       .sort(function (a, b) { return b.duration - a.duration; })

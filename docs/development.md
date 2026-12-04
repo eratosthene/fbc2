@@ -310,6 +310,15 @@ card's time includes the shared figures it was the first to need, so read the
 writes one log line (`fbc.timing`, at INFO) with the pieces, slowest first, and
 whether this was the first request of its worker.
 
+Every request also counts and times the statements it sends to the database
+(`queries=` and `db=` in the log line, with the three slowest statements as
+`slow_query=`; table names only, no values), the page's template (`render`)
+and Ship This's wait on eBay (`ebay_finances`). Time that is none of these is
+the framework's own work. Any request slower than a second (`SLOW_MS`) is
+logged, not only the home page. If `db` is most of a page's time, look at the
+statements; if `queries` is large but each is fast, the cost is the round trip
+to the database server, so fewer queries is the fix.
+
 With `SHOW_TIMING = True` in `config.py` (or in Dev Mode) each response also
 has a `Server-Timing` header, and every page's footer says where a load went:
 the first byte's wait split into the server, the service worker waking up and

@@ -102,3 +102,57 @@ def test_the_footer_script_reads_the_browsers_timings():
 
     for name in ("serverTiming", "workerStart", "responseStart", "fbc-timing"):
         assert name in js
+
+
+# The database, the template and the eBay call (more pieces of a slow page).
+
+
+def test_the_header_and_log_line_carry_the_database_time():
+    database = (42, 310.0, [(120.0, "SELECT 1"), (90.0, "SELECT 2")])
+
+    value = timing.header([], [], 400.0, False, 1.0, database)
+    text = timing.line("/units", [], [], 400.0, False, 1.0, database)
+
+    assert "db;dur=310.0" in value and 'db_queries;desc="42"' in value
+    assert "queries=42 db=310ms" in text
+    assert 'slow_query="120ms SELECT 1"' in text
+
+
+def test_a_page_reports_how_many_queries_it_made_and_its_render_time(client, app):
+    app.config["SHOW_TIMING"] = True
+
+    header = client.get("/unitmodelview/list/").headers["Server-Timing"]
+
+    assert "render;dur=" in header
+    count = int(header.split('db_queries;desc="')[1].split('"')[0])
+    assert count > 0 and "db;dur=" in header
+
+
+def test_a_slow_page_is_logged_even_without_pieces_of_its_own(
+    client, caplog, monkeypatch
+):
+    monkeypatch.setattr(timing, "SLOW_MS", -1)
+
+    with caplog.at_level(logging.INFO, logger="fbc.timing"):
+        client.get("/unitmodelview/list/")
+
+    text = " ".join(r.getMessage() for r in caplog.records)
+    assert "timing GET /unitmodelview/list/" in text and "queries=" in text
+
+
+def test_an_ordinary_page_is_not_logged(client, caplog):
+    with caplog.at_level(logging.INFO, logger="fbc.timing"):
+        client.get("/unitmodelview/list/")
+
+    assert not [r for r in caplog.records if r.name == "fbc.timing"]
+
+
+def test_the_eBay_earnings_call_is_timed(app, monkeypatch):
+    from flask import g
+
+    from fbc.ebay import finances
+
+    monkeypatch.setattr(finances, "_shipment_earnings", lambda ids: {"net": 1})
+    with app.test_request_context("/"):
+        assert finances.shipment_earnings(["1"]) == {"net": 1}
+        assert [name for name, _ in g.timing_pieces] == ["ebay_finances"]
