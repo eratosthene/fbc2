@@ -11,7 +11,7 @@ from flask import send_from_directory
 from flask_appbuilder import AppBuilder, Model
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
-from fbc.core import devmode, localtime, logs, phone_data, pwa, settings
+from fbc.core import devmode, localtime, logs, phone_data, pwa, settings, timing
 from fbc.sales.index import MyIndexView
 
 logging.basicConfig(format="%(asctime)s:%(levelname)s:%(name)s:%(message)s")
@@ -31,6 +31,13 @@ devmode.init_app(app)
 localtime.init_app(app)
 # The manifest, the service worker and a version on every static file.
 pwa.init_app(app)
+# Where a request's time goes (the home page's log line, and Server-Timing).
+timing.init_app(app)
+
+
+@app.context_processor
+def timing_context():
+    return {"timing_enabled": timing.enabled()}
 
 
 # The image's deploy id (sha-1a2b3c4), shown in the footer. CI builds it in

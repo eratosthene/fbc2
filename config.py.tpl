@@ -292,3 +292,11 @@ DISCOGS_SETTINGS = {
 # clears what the app saved on the phone (docs/using.md).
 # from datetime import timedelta
 # PERMANENT_SESSION_LIFETIME = timedelta(days=30)
+
+# Time where a request goes (the home page's pieces, and how long the browser
+# waited for the first byte), shown in a line in every page's footer. Dev Mode
+# always shows it. Off by default; turn it on to find out why a page is slow,
+# and off again after, since it tells anyone signed in how the server is doing.
+# The log line for the home page is written either way. See "Timing a slow page"
+# in docs/development.md.
+# SHOW_TIMING = True
