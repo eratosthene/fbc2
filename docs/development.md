@@ -926,6 +926,15 @@ shows a number keypad. Only list a column that is never negative: the iOS
 keypad has no minus sign. The stacked layout of Add and Edit forms below 768px
 is in `fbc/static/css/fbc.css`, under `form#model_form`.
 
+## Feedback for a tap
+
+`static/js/busy.js` (loaded by `layout.html`) shows the busy bar and ignores a
+second submit of a form, for every link and form that replaces the page (#314).
+It doesn't disable the button, because a disabled button leaves its name and
+value out of the form. Put `data-no-busy` on a link or form that downloads a
+file or opens somewhere else without a `target`, or the bar waits out its 15
+seconds. The press effect is plain CSS (`:active`) at the end of `fbc.css`.
+
 ## What a phone keeps
 
 A phone can be lost, so what the browser saves on it is kept small and is

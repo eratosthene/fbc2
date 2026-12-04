@@ -1426,6 +1426,16 @@ you're ready.
   runs out keeps its saved data until you sign in again or sign out, because
   a waiting sale must still be sent.
 
+### Taps and waiting
+
+A button, and the links that work like one, dip a little when you press them,
+so you can tell the tap landed. After a tap on a link or a form's button, a
+thin blue bar creeps across the top and the page dims until the next page
+arrives. A quick page doesn't show either. Pressing a form's button again
+while it is still sending does nothing, so a slow Ship This can't be sent
+twice. If a page never answers, the bar and dimming go away after 15 seconds
+and you can press again.
+
 ### Add and Edit forms on a phone
 
 On a narrow screen each row of an Add or Edit form is stacked, with its label

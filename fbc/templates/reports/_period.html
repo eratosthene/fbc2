@@ -17,5 +17,5 @@
 </form>
 
 <p class="hidden-print">
-  <a class="btn btn-default btn-xs" href="download?{{ period.query(**(extra|default({})))|urlencode }}">Download CSV</a>
+  <a class="btn btn-default btn-xs" data-no-busy href="download?{{ period.query(**(extra|default({})))|urlencode }}">Download CSV</a>
 </p>
