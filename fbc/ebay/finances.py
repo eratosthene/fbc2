@@ -148,6 +148,14 @@ def order_earnings(order_id):
 
 
 def shipment_earnings(order_ids):
+    """shipment_earnings_from_ebay, timed: Ship This waits on it (#314)."""
+    from fbc.core import timing
+
+    with timing.piece("ebay_finances"):
+        return _shipment_earnings(order_ids)
+
+
+def _shipment_earnings(order_ids):
     """
     What the seller keeps from orders shipped together, as eBay's order
     page shows it for each under Order earnings: every money movement eBay
