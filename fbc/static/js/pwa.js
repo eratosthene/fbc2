@@ -26,6 +26,9 @@
     });
     bar.appendChild(button);
     document.body.appendChild(bar);
+    // The bar is fixed to the bottom: this makes room for it (fbc.css), so it
+    // doesn't hide the footer or the Ship bar.
+    document.documentElement.classList.add("fbc-update-shown");
   }
 
   function watch(registration) {
