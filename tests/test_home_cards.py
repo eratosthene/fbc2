@@ -225,6 +225,31 @@ def test_all_time_cards_share_one_set_of_figures(app, monkeypatch):
     assert len(loads) == 1
 
 
+def test_the_cards_load_the_units_and_receipts_once_between_them(app, monkeypatch):
+    # Year to date, the marketplace table and the all-time figures all read
+    # every Unit and Sales Receipt; each is loaded once for the page, as the
+    # live server is slow enough for repeats to be seconds.
+    from fbc.sales import finance, reports
+
+    _rich_shop()
+    inventories, receipt_loads = [], []
+    real_init, real_receipts = finance.Inventory.__init__, reports.all_receipts
+
+    def counting_init(self):
+        inventories.append(1)
+        real_init(self)
+
+    def counting_receipts():
+        receipt_loads.append(1)
+        return real_receipts()
+
+    monkeypatch.setattr(finance.Inventory, "__init__", counting_init)
+    monkeypatch.setattr(reports, "all_receipts", counting_receipts)
+    cards.figures_for(cards.CARDS)
+    assert len(inventories) == 1
+    assert len(receipt_loads) == 1
+
+
 # What the home page did before it was split into cards, counted on the same
 # shop with the same test (database statements, leaving out Flask-AppBuilder's
 # own permission and user lookups).
