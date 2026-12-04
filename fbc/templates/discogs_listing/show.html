@@ -22,7 +22,7 @@
       <div class="panel-body">
         <p class="text-muted">Add them to this listing on Discogs by hand: Edit Details, then
           Add Photos. Drag a picture (Chrome only) or
-          <a href="{{ url_for('UnitPicturesView.zip', pk=unit.id) }}">download them all (zip)</a>
+          <a data-no-busy href="{{ url_for('UnitPicturesView.zip', pk=unit.id) }}">download them all (zip)</a>
           and drag the files from a folder.</p>
         {% for picture in pictures %}
         {% set file_name = picture_name(unit.id, picture.position) %}
