@@ -4,6 +4,7 @@ from flask import flash, g, jsonify, redirect, request, url_for
 from flask_appbuilder import IndexView, has_access
 from flask_appbuilder.views import expose
 
+from fbc.core import timing
 from fbc.sales import cards, layout, tasks
 from fbc.sync import jobs, state
 from fbc.ebay import insertions
@@ -19,9 +20,13 @@ def banner_figures(shared):
     """
     from fbc.models.supplies import Supply
 
+    with timing.piece("low_supplies"):
+        low_supplies = Supply.low_list()
+    with timing.piece("task_counts"):
+        task_counts = tasks.counts()
     return {
-        "low_supplies": Supply.low_list(),
-        "tasks": tasks.counts(),
+        "low_supplies": low_supplies,
+        "tasks": task_counts,
         "listings": shared.get(cards.listing_summary),
     }
 
@@ -38,7 +43,8 @@ def home_context(shown_cards=None, user_id=None):
     context = banner_figures(shared)
     hidden = []
     if shown_cards is None:
-        arranged = layout.for_user(user_id)
+        with timing.piece("layout"):
+            arranged = layout.for_user(user_id)
         shown_cards, hidden = arranged.visible, arranged.hidden_cards
     context["cards"] = cards.figures_for(shown_cards, shared)
     context["hidden_cards"] = hidden
@@ -56,6 +62,16 @@ def home_totals():
     for shown in context["cards"]:
         totals.update(shown.figures)
     return totals
+
+
+def _note_row_counts():
+    """How big the data is, to read the timings against (fbc/core/timing.py)."""
+    from fbc import db
+    from fbc.models.inventory import Unit
+    from fbc.models.sales import SalesReceipt
+
+    timing.note("units", db.session.query(Unit).count())
+    timing.note("sales_receipts", db.session.query(SalesReceipt).count())
 
 
 def _user_id():
@@ -77,6 +93,8 @@ class MyIndexView(IndexView):
     def index(self):
         self.update_redirect()
         context = home_context(user_id=_user_id())
+        if timing.enabled():
+            _note_row_counts()
         return self.render_template(
             self.index_template,
             appbuilder=self.appbuilder,

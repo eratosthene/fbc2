@@ -411,6 +411,15 @@ Signing out ends only that browser's sign-in. To end every sign-in at once, such
 as when a phone is lost, change `SECRET_KEY` and restart: every browser is
 signed out and must sign in again.
 
+### Timing a slow page
+
+`SHOW_TIMING = True` in `config.py` (or `FBC_CONFIG_SHOW_TIMING=true`) puts a
+line of timings in every page's footer, for finding out why a page is slow, and
+a `Server-Timing` header on every response. Leave it off otherwise, since it
+tells whoever is signed in how the server is doing. The home page's log line is
+written either way (`docker logs`, lines starting `timing GET /`). See "Timing a
+slow page" in `docs/development.md`.
+
 ### Log level
 
 The app logs at INFO by default: the image sets `LOG_LEVEL=info`, and with

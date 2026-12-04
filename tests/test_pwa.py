@@ -155,3 +155,16 @@ def test_the_app_has_the_routes(app):
     rules = {rule.rule for rule in fbc.app.url_map.iter_rules()}
 
     assert {"/manifest.webmanifest", "/service-worker.js", "/offline"} <= rules
+
+
+def test_the_update_bar_makes_room_for_itself():
+    # It is fixed to the bottom, so it hid the footer and the Ship bar (#314).
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent / "fbc/static"
+    js = (root / "js/pwa.js").read_text()
+    css = (root / "css/fbc.css").read_text()
+
+    assert 'classList.add("fbc-update-shown")' in js
+    assert "html.fbc-update-shown body { padding-bottom:" in css
+    assert "html.fbc-update-shown .ship-actions { bottom:" in css

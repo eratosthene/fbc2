@@ -13,6 +13,7 @@ from typing import Any, Callable, Optional
 
 import sqlalchemy as sa
 
+from fbc.core import timing
 from fbc.ebay import insertions
 from fbc.sales import other, tasks
 
@@ -31,7 +32,10 @@ class Shared:
 
     def get(self, fn):
         if fn not in self._done:
-            self._done[fn] = fn(self)
+            # Timed on its own, as a card's time includes the shared figures it
+            # was the first to need (see fbc/core/timing.py).
+            with timing.piece("shared_" + fn.__name__.lstrip("_")):
+                self._done[fn] = fn(self)
         return self._done[fn]
 
 
@@ -419,4 +423,8 @@ BY_KEY = {card.key: card for card in CARDS}
 def figures_for(cards, shared=None):
     """The cards, each with its figures worked out, in the order given."""
     shared = shared or Shared()
-    return [ShownCard(card, card.figures(shared)) for card in cards]
+    shown = []
+    for card in cards:
+        with timing.piece("card_" + card.key):
+            shown.append(ShownCard(card, card.figures(shared)))
+    return shown

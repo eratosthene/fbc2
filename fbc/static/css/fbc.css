@@ -60,6 +60,9 @@ h6 { font-size: 10.2px; margin-top: 8.5px; margin-bottom: 8.5px; }
   background: #2a9fd6; text-align: center; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 #fbc-update button { width: 100%; padding: 10px; border: 0; background: transparent;
   color: #fff; font-size: 16px; font-weight: bold; }
+/* While it shows, the page has room under it, and the Ship bar sits above it. */
+html.fbc-update-shown body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+html.fbc-update-shown .ship-actions { bottom: calc(64px + env(safe-area-inset-bottom)); }
 
 /* Add and Edit forms, on a phone. Flask-AppBuilder puts them in a table, and
    Bootstrap's .table-responsive makes each cell white-space: nowrap below 768px,

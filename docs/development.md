@@ -300,6 +300,26 @@ call it with `shared.get(fn)`, so one page works it out once (see `inventory`,
 `money` and `all_time`). `tests/test_home_cards.py` checks the order, that a
 hidden card does no work, and that the page's query count hasn't grown.
 
+### Timing a slow page
+
+`fbc/core/timing.py` says where a request's time goes (#314). Wrap work in
+`with timing.piece("name"):`; the home page already times its task counts, its
+layout, each card (`card_<key>`) and each `Shared` figure (`shared_<name>`). A
+card's time includes the shared figures it was the first to need, so read the
+`shared_` lines for the real cost. The timers always run, and the home page
+writes one log line (`fbc.timing`, at INFO) with the pieces, slowest first, and
+whether this was the first request of its worker.
+
+With `SHOW_TIMING = True` in `config.py` (or in Dev Mode) each response also
+has a `Server-Timing` header, and every page's footer says where a load went:
+the first byte's wait split into the server, the service worker waking up and
+the network, then how long the page took to finish, the number of Units and
+Sales Receipts, and the slowest pieces. A cold open of the installed app and a
+tap on Home can then be compared. The time is mostly in the sums over every Unit
+and Sales Receipt, so it grows with the data: time it on a copy of the live
+data (`compose.dev.yml`, "A copy of live data"), not on a few fake records, and
+never turn `SHOW_TIMING` on for a copy that holds live data on the internet.
+
 ### Per-user layouts
 
 A user's layout is a row of `home_layout` (`fbc/models/home.py`): `user_id`
