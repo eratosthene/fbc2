@@ -170,3 +170,49 @@ html.fbc-busy body > .container {
   opacity: 0.55; transition: opacity 0.2s ease 0.15s; pointer-events: none;
 }
 @keyframes fbc-busy-bar { to { width: 92%; } }
+
+/* The orders lists, on a phone (#314): the title, the price and the button
+   (Ship This, or the Sales Receipt it made), which used to be the last of
+   seven columns, off the right edge. The other columns are still there on a
+   computer, and the Columns button works as before. */
+@media screen and (max-width: 767px) {
+  table.orders-table [data-col="created_time"], table.orders-table [data-col="fmt_url"],
+  table.orders-table [data-col="buyer"], table.orders-table [data-col="fmt_tracking"],
+  table.orders-table [data-col="status"], table.orders-table [data-col="fmt_fee"] { display: none; }
+  div.table-responsive > table.orders-table > tbody > tr > td[data-col] { white-space: normal; }
+  table.orders-table td[data-col="links"] .btn { min-height: 44px; min-width: 44px; padding: 10px 12px; }
+  /* One icon above the next, and tighter cells, so the button is not pushed
+     off the right edge. */
+  div.table-responsive > table.orders-table > tbody > tr > td { padding: 6px 4px; }
+  table.orders-table td.row-actions .btn-group { width: 44px; }
+}
+
+/* The Ship This pages. The tables size to what is in them on a computer. On a
+   phone each row of a .table-stack becomes a card with its labels (data-label),
+   the buttons and fields are big enough to tap (16px stops iPhone Safari
+   zooming into a field), and Ship stays at the bottom of the screen. */
+.ship-table { width: auto; }
+.ship-small { width: 6em; }
+.ship-net-sold { max-width: 200px; }
+.ship-actions .btn { margin-right: 6px; }
+@media screen and (max-width: 767px) {
+  table.table-stack, table.table-stack > tbody, table.table-stack > tbody > tr,
+  table.table-stack > tbody > tr > td { display: block; width: 100%; }
+  table.table-stack > tbody > tr.stack-head { display: none; }
+  table.table-stack > tbody > tr { border: 1px solid #444; border-radius: 4px; margin-bottom: 8px; padding: 4px 0; }
+  table.table-stack > tbody > tr > td { border: 0; padding: 4px 10px; text-align: left; }
+  table.table-stack > tbody > tr > td[data-label]::before { content: attr(data-label) ": "; font-weight: bold; color: #999; }
+  table.table-stack > tbody > tr > td:empty { display: none; }
+  .ship-page .btn { min-height: 44px; padding: 10px 14px; }
+  .ship-page input.form-control, .ship-page select.form-control { min-height: 44px; font-size: 16px; }
+  .ship-page .ship-small { width: 8em; }
+  .ship-page .ship-net-sold { max-width: none; }
+  .ship-page .checkbox label { padding: 8px 0 8px 20px; }
+  .ship-page .checkbox input[type="checkbox"] { width: 20px; height: 20px; margin-left: -24px; }
+  /* The theme's page colour, so the bar covers what scrolls under it. */
+  .ship-actions { position: sticky; bottom: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 10px 0; background: #060606; border-top: 1px solid #444; }
+  .ship-actions .btn { flex: 1 1 40%; margin: 0; }
+  .ship-actions-stacked { position: static; border-top: 0; }
+  .ship-actions-stacked .btn { flex: 1 1 100%; }
+}

@@ -246,8 +246,8 @@ def test_ship_this_is_offered_until_there_is_a_sales_receipt(app):
     assert "Ship&nbsp;This" not in links
     receipt = order.sales_receipts[0]
     assert (
-        "/salesreceiptmodelview/show/" + str(receipt.id) + '">Sales&nbsp;Receipt'
-        in links
+        "/salesreceiptmodelview/show/" + str(receipt.id) + '" class="btn' in links
+        and ">Sales&nbsp;Receipt</a>" in links
     )
 
 

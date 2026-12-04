@@ -86,7 +86,8 @@ def test_ebay_order_links_are_just_ship_this(app, db):
     db.session.commit()
 
     assert str(order.links()) == (
-        '<a href="/ebayordermodelview/ship/111">Ship&nbsp;This</a>'
+        '<a href="/ebayordermodelview/ship/111" class="btn btn-primary btn-sm">'
+        "Ship&nbsp;This</a>"
     )
 
 

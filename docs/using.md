@@ -971,8 +971,11 @@ its first, so Sync the orders again if Ship This says eBay has more. When
 it can't tell which Units an order sold, it says why and links to adding
 the Sales Receipt by hand.
 
-The order list has a Ship This link for each order not shipped yet, and a
-link to its Sales Receipt once it is. The Title shows every item on an order
+The order list has a Ship This button for each order not shipped yet, and a
+button to its Sales Receipt once it is. On a phone the order lists (eBay and
+Discogs, and Orders to Ship) show only the Title, the price and that button, so
+Ship This is on screen without swiping; the other columns are still there on a
+computer. The Title shows every item on an order
 of several. When the buyer has other orders without a Sales Receipt from the
 same week, Ship This lists them; tick the ones going in the package.
 They get one Sales Receipt, dated the first order, with every order's
@@ -983,6 +986,12 @@ for the package. Ship This shows what the buyer paid for shipping, what the
 label cost, and how much to refund on one of the orders on eBay to pass on
 the saving. Reload the page once it's refunded, so the refund is in the
 earnings.
+
+On a phone the Ship This pages (eBay, Discogs and Other Item) show each order,
+Unit and supply as a small card with its labels instead of a wide table.
+Buttons and fields are bigger, Net Sold and the counts bring up a number
+keypad, and **Ship** and **Cancel** stay at the bottom of the screen, so
+Ship is always in reach however long the page is.
 
 ### Ship This for a Discogs order
 
