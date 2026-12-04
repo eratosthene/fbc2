@@ -50,13 +50,34 @@ def test_a_piece_outside_a_request_just_runs(app):
     assert done
 
 
-def test_the_home_page_logs_its_pieces_even_when_timing_is_off(client, caplog):
-    with caplog.at_level(logging.INFO, logger="fbc.timing"):
-        response = client.get("/")
+@pytest.fixture
+def logged(monkeypatch):
+    """The fbc.timing records, collected by a handler of our own.
+
+    caplog depends on the root logger and on logging not having been disabled
+    or reconfigured by an earlier test on the same xdist worker.
+    """
+    records = []
+
+    class Collect(logging.Handler):
+        def emit(self, record):
+            records.append(record)
+
+    handler = Collect(logging.INFO)
+    monkeypatch.setattr(logging.root.manager, "disable", logging.NOTSET)
+    monkeypatch.setattr(timing.logger, "disabled", False)
+    monkeypatch.setattr(timing.logger, "level", logging.INFO)
+    timing.logger.addHandler(handler)
+    yield records
+    timing.logger.removeHandler(handler)
+
+
+def test_the_home_page_logs_its_pieces_even_when_timing_is_off(client, logged):
+    response = client.get("/")
 
     assert response.status_code == 200
     assert "Server-Timing" not in response.headers
-    text = " ".join(r.getMessage() for r in caplog.records)
+    text = " ".join(r.getMessage() for r in logged)
     assert "timing GET / " in text and "task_counts=" in text
     assert "card_" in text and "layout=" in text
     assert 'id="fbc-timing"' not in response.get_data(as_text=True)
@@ -129,22 +150,20 @@ def test_a_page_reports_how_many_queries_it_made_and_its_render_time(client, app
 
 
 def test_a_slow_page_is_logged_even_without_pieces_of_its_own(
-    client, caplog, monkeypatch
+    client, logged, monkeypatch
 ):
     monkeypatch.setattr(timing, "SLOW_MS", -1)
 
-    with caplog.at_level(logging.INFO, logger="fbc.timing"):
-        client.get("/unitmodelview/list/")
+    client.get("/unitmodelview/list/")
 
-    text = " ".join(r.getMessage() for r in caplog.records)
+    text = " ".join(r.getMessage() for r in logged)
     assert "timing GET /unitmodelview/list/" in text and "queries=" in text
 
 
-def test_an_ordinary_page_is_not_logged(client, caplog):
-    with caplog.at_level(logging.INFO, logger="fbc.timing"):
-        client.get("/unitmodelview/list/")
+def test_an_ordinary_page_is_not_logged(client, logged):
+    client.get("/unitmodelview/list/")
 
-    assert not [r for r in caplog.records if r.name == "fbc.timing"]
+    assert not [r for r in logged if r.name == "fbc.timing"]
 
 
 def test_the_eBay_earnings_call_is_timed(app, monkeypatch):
