@@ -189,13 +189,27 @@ def _blank():
     }
 
 
-def _load():
+def all_receipts():
+    """Every Sales Receipt, with its orders, for `_load` and `_sales_load`."""
+    return (
+        db.session.query(SalesReceipt)
+        .options(
+            sa.orm.selectinload(SalesReceipt.ebay_orders),
+            sa.orm.selectinload(SalesReceipt.discogs_orders),
+        )
+        .all()
+    )
+
+
+def _load(inv=None, receipts=None):
     """
     Every dated money event, once: ([sales], [lot purchases], [supply
     purchases], [expenses], [Other Items' sales]), each a list of tuples
-    starting with the date.
+    starting with the date. `inv` (a finance.Inventory) and `receipts` (from
+    `all_receipts`) are loaded when not given; the home page gives them so it
+    loads each once.
     """
-    inv = finance.Inventory()
+    inv = inv or finance.Inventory()
     other_receipts = {
         r for (r,) in db.session.query(OtherItem.sales_receipt_id) if r is not None
     }
@@ -212,14 +226,8 @@ def _load():
     sales = []
     other_sales = []
     other_supplies = other.supply_costs()
-    receipts = (
-        db.session.query(SalesReceipt)
-        .options(
-            sa.orm.selectinload(SalesReceipt.ebay_orders),
-            sa.orm.selectinload(SalesReceipt.discogs_orders),
-        )
-        .all()
-    )
+    if receipts is None:
+        receipts = all_receipts()
     other_costs = {}
     for item in db.session.query(OtherItem).filter(OtherItem.sold.is_(True)):
         if item.sales_receipt_id:
@@ -825,23 +833,19 @@ def _payback(rows, inv, receipt_dates):
 # --- Sales -------------------------------------------------------------------
 
 
-def _sales_load():
+def _sales_load(inv=None, receipts=None):
     """
     ([receipts], [sold Units]) for record Sales Receipts (Other Items' are
     left out). A receipt is (date, marketplace, sold for, net, its Sale lines'
     total or None). A Unit is (its receipt's date, its share of sold for, its
     share of net, its cost, days from its Lot's date to the sale or None).
+    `inv` and `receipts` are as for `_load`.
     """
-    inv = finance.Inventory()
+    inv = inv or finance.Inventory()
     others = {r for (r,) in db.session.execute(receipt_ids())}
-    receipts = {
-        r.id: r
-        for r in db.session.query(SalesReceipt).options(
-            sa.orm.selectinload(SalesReceipt.ebay_orders),
-            sa.orm.selectinload(SalesReceipt.discogs_orders),
-        )
-        if r.id not in others
-    }
+    if receipts is None:
+        receipts = all_receipts()
+    receipts = {r.id: r for r in receipts if r.id not in others}
     sale_lines = dict(
         db.session.query(
             SalesReceiptLine.sales_receipt_id, sa.func.sum(SalesReceiptLine.amount)
@@ -1437,15 +1441,16 @@ def events_report(period, event_id=None):
 # --- Home page ---------------------------------------------------------------
 
 
-def year_to_date(now=None):
+def year_to_date(now=None, inv=None, receipts=None):
     """
     {"start", "end", "net", "profit", "margin", "units_sold", "receipts"}: this
     calendar year so far, for the home page. Profit is the cost-of-goods one
-    from Profit & Loss, and so is the margin (of net sold).
+    from Profit & Loss, and so is the margin (of net sold). `inv` and
+    `receipts` are as for `_load`.
     """
     period = Period({"period": "ytd"}, now)
-    total = _figures(_load(), period.start, period.end)["total"]
-    rows, units = _sales_load()
+    total = _figures(_load(inv, receipts), period.start, period.end)["total"]
+    rows, units = _sales_load(inv, receipts)
     return {
         "start": period.start,
         "end": period.end,
