@@ -8,6 +8,7 @@ import dataclasses
 import datetime
 
 from auth import signed_in_client
+from home_page import card_fragments
 from sqlalchemy import event
 
 from fbc import db
@@ -103,7 +104,8 @@ def test_every_card_is_on_the_page_in_the_order_it_always_was(app):
     _rich_shop()
 
     with signed_in_client(app) as client:
-        page = " ".join(client.get("/").get_data(as_text=True).split())
+        shell = " ".join(client.get("/").get_data(as_text=True).split())
+        page = shell.split('id="home-cards"')[0] + card_fragments(client)
 
     in_order = [
         # The pinned alerts come first.
@@ -150,7 +152,11 @@ def test_every_card_is_on_the_page_in_the_order_it_always_was(app):
         )
         at = found
     assert "<h2>All time</h2>" not in page
-    assert page.count('class="home-card"') == len(cards.CARDS)
+    assert shell.count('class="home-card home-card-loading"') == len(cards.CARDS)
+    # The cards are placeholders in the shell, in the same order.
+    at = [shell.index(f'id="card-{c.key}"') for c in cards.CARDS]
+    assert at == sorted(at)
+    assert "Loading" in shell
 
 
 def test_the_cards_are_the_eight_in_the_owners_order():
@@ -271,6 +277,7 @@ def test_the_page_does_no_more_queries_than_before_it_was_cards(app):
     event.listen(db.engine, "before_cursor_execute", record)
     try:
         assert client.get("/").status_code == 200
+        card_fragments(client)
     finally:
         event.remove(db.engine, "before_cursor_execute", record)
 
@@ -279,17 +286,133 @@ def test_the_page_does_no_more_queries_than_before_it_was_cards(app):
 
 def test_listings_before_the_first_sync_says_no_data_and_links_to_the_sync(app):
     with signed_in_client(app) as client:
-        page = " ".join(client.get("/").get_data(as_text=True).split())
+        page = card_fragments(client)
 
-    listings = page.split('id="card-listings"')[1].split('id="card-stock"')[0]
+    listings = page.split('data-card="listings"')[1].split('data-card="stock"')[0]
     assert "No data yet." in listings
     assert 'href="/syncebaylistings"' in listings
     assert "Calibrate" not in listings
 
 
-def test_other_items_shows_nothing_until_one_has_sold(app):
+def test_other_items_leaves_the_page_until_one_has_sold(app):
+    with signed_in_client(app) as client:
+        page = client.get("/homecards?cards=other_items").get_data(as_text=True)
+
+    # The page draws a placeholder; this answer tells the script to remove it.
+    assert 'data-card="other_items" data-visible="0"' in page
+    assert "Other items:" not in page
+
+
+def test_the_page_draws_placeholders_and_works_out_no_figures(app):
+    _rich_shop()
     with signed_in_client(app) as client:
         page = client.get("/").get_data(as_text=True)
 
-    assert 'id="card-other_items"' not in page
-    assert "Other items" not in page
+    assert page.count("home-card-loading") >= len(cards.CARDS)
+    assert "Units in stock" not in page
+    assert "Net Profit" not in page
+    assert "js/home-cards.js" in page
+    assert 'data-url="/homecards"' in page
+    # The banner's own figures are still in the page.
+    assert "To do:" in page
+
+
+def test_a_hidden_card_has_no_placeholder(app):
+    from fbc.sales import layout
+    from fbc.models.home import HomeLayout  # noqa: F401
+
+    with signed_in_client(app) as client:
+        uid = layout_user_id()
+        layout.set_hidden(uid, "money", True)
+        page = client.get("/").get_data(as_text=True)
+
+    assert 'id="card-money"' not in page
+    assert 'id="card-stock"' in page
+
+
+def layout_user_id():
+    import fbc
+
+    return fbc.appbuilder.sm.find_user("admin").id
+
+
+def test_every_card_is_in_exactly_one_group_and_the_groups_are_named():
+    assert {c.group for c in cards.CARDS} <= set(cards.GROUPS)
+    # Cards that read the Units are loaded together, and so are the receipts'.
+    by_group = {g: {c.key for c in cards.CARDS if c.group == g} for g in cards.GROUPS}
+    assert by_group["units"] == {"stock", "profit_breakeven", "money"}
+    assert by_group["receipts"] == {"ytd", "marketplace_sales"}
+    assert by_group["light"] == {"listings", "other_items"}
+
+
+def test_a_fragment_request_loads_the_units_and_receipts_once(app, monkeypatch):
+    from fbc.sales import finance, reports
+
+    _rich_shop()
+    inventories, receipt_loads = [], []
+    real_init, real_receipts = finance.Inventory.__init__, reports.all_receipts
+
+    def counting_init(self):
+        inventories.append(1)
+        real_init(self)
+
+    def counting_receipts():
+        receipt_loads.append(1)
+        return real_receipts()
+
+    monkeypatch.setattr(finance.Inventory, "__init__", counting_init)
+    monkeypatch.setattr(reports, "all_receipts", counting_receipts)
+    with signed_in_client(app) as client:
+        client.get("/homecards?cards=stock,profit_breakeven,money")
+        assert (len(inventories), len(receipt_loads)) == (1, 0)
+        client.get("/homecards?cards=ytd,marketplace_sales")
+        assert (len(inventories), len(receipt_loads)) == (2, 1)
+
+
+def test_a_fragment_is_never_cached(app):
+    with signed_in_client(app) as client:
+        response = client.get("/homecards?cards=stock")
+
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_a_fragment_for_something_that_is_not_a_card_is_a_400(app):
+    with signed_in_client(app) as client:
+        for query in ("", "?cards=", "?cards=nope", "?cards=stock,nope"):
+            assert client.get("/homecards" + query).status_code == 400
+
+
+def test_a_fragment_needs_signing_in(app):
+    response = app.test_client().get("/homecards?cards=stock")
+
+    assert response.status_code in (302, 401)
+    assert "Units in stock" not in response.get_data(as_text=True)
+
+
+def test_a_fragment_keeps_each_cards_timing_piece_and_logs(app, caplog):
+    import logging
+
+    _rich_shop()
+    app.config["SHOW_TIMING"] = True
+    with caplog.at_level(logging.INFO, logger="fbc.timing"):
+        with signed_in_client(app) as client:
+            response = client.get("/homecards?cards=ytd,marketplace_sales")
+
+    header = response.headers["Server-Timing"]
+    for name in ("card_ytd", "card_marketplace_sales", "shared_receipts"):
+        assert name in header
+    logged = [r.getMessage() for r in caplog.records if "/homecards" in r.getMessage()]
+    assert (
+        logged
+        and "card_ytd=" in logged[0]
+        and "cards=ytd,marketplace_sales" in logged[0]
+    )
+
+
+def test_the_service_worker_leaves_the_card_requests_to_the_network(app):
+    # A card is not static and not a page, so its fetch handler never answers.
+    with signed_in_client(app) as client:
+        worker = client.get("/service-worker.js").get_data(as_text=True)
+
+    assert "/homecards" not in worker
+    assert 'request.mode === "navigate"' in worker

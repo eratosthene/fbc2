@@ -6,6 +6,7 @@ receipts with no order.
 import datetime
 
 from auth import signed_in_client
+from home_page import home_html
 
 from fbc import db
 from fbc.models.discogs import DiscogsOrder
@@ -113,7 +114,7 @@ def test_home_lists_ebay_and_discogs_at_zero_and_links_the_no_order_row(app):
     _receipt(notes="friend")
     _receipt(ebay=True)
     sales = {r["name"]: r for r in cards.marketplace_sales()}
-    html = client.get("/").get_data(as_text=True)
+    html = home_html(client)
 
     assert sales[cards.NO_ORDER_NAME]["receipts"] == 1
     assert sales["Discogs"]["receipts"] == 0

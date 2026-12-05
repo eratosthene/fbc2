@@ -297,4 +297,5 @@ def test_admin_has_the_new_permissions(app):
         "can_layouthide",
         "can_layoutshow",
         "can_layoutreset",
+        "can_homecards",
     } <= have

@@ -2,6 +2,7 @@ import datetime
 import json
 
 from auth import signed_in_client
+from home_page import home_html
 import pytest
 
 import fbc
@@ -383,7 +384,7 @@ def test_a_listing_starting_next_month_is_not_a_renewal():
 
 
 def test_the_home_page_asks_for_a_sync_before_the_first_one(app):
-    html = signed_in_client(app).get("/").get_data(as_text=True)
+    html = home_html(signed_in_client(app))
     assert "Run" in html and "the eBay listings sync" in html
     assert "Free insertions this month" not in html
 
@@ -393,7 +394,7 @@ def test_the_home_page_shows_listings_and_insertions(app):
     _listing("1", start=localtime.utcnow())
     _listing("2", start=localtime.utcnow(), ended=True, end_time=localtime.utcnow())
 
-    html = signed_in_client(app).get("/").get_data(as_text=True)
+    html = home_html(signed_in_client(app))
 
     assert "<strong>1</strong> active on eBay" in html
     assert "<strong>2</strong> free insertions used this month" in html
@@ -406,7 +407,7 @@ def test_the_home_page_says_when_the_listings_last_synced(app):
     # uses: 2026-11-13 01:45 UTC is 2026-11-12 7:45 PM in CST.
     SyncRecord.record_finished(SyncRecord.LISTINGS_SYNC, D(2026, 11, 13, 1, 45))
 
-    html = " ".join(signed_in_client(app).get("/").get_data(as_text=True).split())
+    html = " ".join(home_html(signed_in_client(app)).split())
 
     assert "Last synced 2026-11-12 7:45 PM." in html
 
@@ -419,7 +420,7 @@ def test_the_home_page_never_shows_fewer_than_none_left(app, monkeypatch):
     _listing("1", start=localtime.utcnow())
     _listing("2", start=localtime.utcnow())
 
-    html = signed_in_client(app).get("/").get_data(as_text=True)
+    html = home_html(signed_in_client(app))
 
     assert "<strong>0</strong> of 1 left" in html
 
@@ -431,7 +432,7 @@ def test_the_home_page_warns_when_close_to_the_limit(app, monkeypatch):
     SyncRecord.record_finished(SyncRecord.LISTINGS_SYNC, localtime.utcnow())
     _listing("1", start=localtime.utcnow())
 
-    html = signed_in_client(app).get("/").get_data(as_text=True)
+    html = home_html(signed_in_client(app))
 
     assert "alert-warning" in html and "Only 1" in html
 
@@ -586,7 +587,7 @@ def test_calibrate_route_saves_the_number_and_the_home_page_uses_it(app):
     client = signed_in_client(app)
 
     response = client.post("/calibrateinsertions", data={"remaining": "181"})
-    html = client.get("/").get_data(as_text=True)
+    html = home_html(client)
 
     assert response.status_code == 302
     assert insertions.listing_summary()["calibration"]["adjustment"] == 66
@@ -1029,7 +1030,7 @@ def test_the_home_page_says_how_much_room_is_left_and_the_units_waiting(app):
     db.session.add(unit)
     db.session.commit()
 
-    html = " ".join(signed_in_client(app).get("/").get_data(as_text=True).split())
+    html = " ".join(home_html(signed_in_client(app)).split())
 
     assert "<strong>249</strong> free insertions left this month," in html
     assert "<strong>1</strong> Unit waiting." in html
@@ -1043,12 +1044,12 @@ def test_the_home_page_says_when_no_free_insertions_are_left(app, monkeypatch):
     SyncRecord.record_finished(SyncRecord.LISTINGS_SYNC, localtime.utcnow())
     _listing("1", start=localtime.utcnow())
 
-    html = " ".join(signed_in_client(app).get("/").get_data(as_text=True).split())
+    html = " ".join(home_html(signed_in_client(app)).split())
 
     assert "<strong>No</strong> free insertions left this month," in html
     assert "<strong>0</strong> Units waiting." in html
 
 
 def test_the_room_line_waits_for_the_first_sync_like_the_rest(app):
-    html = signed_in_client(app).get("/").get_data(as_text=True)
+    html = home_html(signed_in_client(app))
     assert "Units waiting" not in html

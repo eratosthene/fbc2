@@ -286,19 +286,45 @@ filter link, and a count for the banner.
 
 Under the alerts (the To do banner and the others, which aren't cards), the home
 page is a list of cards. `fbc/sales/cards.py` has `CARDS`, in the default
-order; `index.html` loops over the ones `home_context()` gives it. A `Card` has
+order; `index.html` loops over the ones `page_context()` gives it. A `Card` has
 a key, a title, a template piece in `fbc/templates/home/` (which reads its
 figures as `f`), a function that works out the figures, and, if a sync fills
 it, `sync` (a view endpoint) with `sync_label` and `sync_why`. When its
 `empty(figures)` is true the card shows "No data yet", with a link to the sync,
 or nothing at all with `hide_when_empty`.
 
+The page doesn't work the cards' figures out (#314: on the live server that was
+most of two seconds before anything drew). `MyIndexView.index` renders the
+alerts and a placeholder for each card the user's layout shows, in their order,
+and `fbc/static/js/home-cards.js` then asks `/homecards?cards=key,key`
+(`MyIndexView.homecards`, `@has_access`, so it is the permission
+`can_homecards`) for the cards' HTML and puts each in its placeholder. The
+answer is `home/fragment.html`: a `div data-card=key` for each card, holding
+`home/card_content.html` (the title, and "No data yet" or the card's piece).
+`data-visible="0"` tells the script to remove the card, which is how
+`hide_when_empty` works now. It is sent `Cache-Control: no-store`, and the
+service worker (`pwa/service-worker.js`) only answers static files and pages,
+so a card is never a cached copy. A card that fails shows "Couldn't load, tap
+to retry"; a tap asks for its group again. With JavaScript off a card says so.
+
+Not one request per card: each card's `group` says which request it goes in,
+and the script makes one request for each group, side by side, each with its
+own `Shared`. Stock, Profit & Breakeven and Money read the Units (`units`);
+Year to date and Sales by marketplace read the Sales Receipts (`receipts`);
+Listings and Other Items are cheap (`light`). Put a new card in the group whose
+figures it reads. Year to date also loads the Units, which the `units` request
+loads too, so they are loaded twice, once in each request, side by side.
+`home_context()` and `home_totals()` still work every figure out in one go, for
+reports and tests. In tests, `tests/home_page.py`'s `home_html(client)` is the
+page followed by every card's fragment.
+
 To add a card: write the piece, the figures function and the `Card` entry. A
 card's figures are only worked out when it is shown. Figures that several
 cards read go through `Shared`: write a function that takes the `Shared` and
 call it with `shared.get(fn)`, so one page works it out once (see `inventory`,
 `money` and `all_time`). `tests/test_home_cards.py` checks the order, that a
-hidden card does no work, and that the page's query count hasn't grown.
+hidden card does no work, and that the page and its fragments together do no
+more queries than before.
 
 ### Timing a slow page
 
@@ -308,7 +334,10 @@ layout, each card (`card_<key>`) and each `Shared` figure (`shared_<name>`). A
 card's time includes the shared figures it was the first to need, so read the
 `shared_` lines for the real cost. The timers always run, and the home page
 writes one log line (`fbc.timing`, at INFO) with the pieces, slowest first, and
-whether this was the first request of its worker.
+whether this was the first request of its worker. The cards come in their own
+requests, so each `/homecards` request writes a line too, with its cards'
+pieces and a `cards=` note: the home page's line is the quick shell, and the
+cards' lines are where the time is.
 
 Every request also counts and times the statements it sends to the database
 (`queries=` and `db=` in the log line, with the three slowest statements as
@@ -323,7 +352,10 @@ With `SHOW_TIMING = True` in `config.py` (or in Dev Mode) each response also
 has a `Server-Timing` header, and every page's footer says where a load went:
 the first byte's wait split into the server, the service worker waking up and
 the network, then how long the page took to finish, the number of Units and
-Sales Receipts, and the slowest pieces. A cold open of the installed app and a
+Sales Receipts, and the slowest pieces. On the home page the footer is worked
+out again as each group of cards arrives, and adds when the last card came in
+(from the start of the page's request) and, for each card request, its server
+time and its time in the browser. A cold open of the installed app and a
 tap on Home can then be compared. The time is mostly in the sums over every Unit
 and Sales Receipt, so it grows with the data: time it on a copy of the live
 data (`compose.dev.yml`, "A copy of live data"), not on a few fake records, and
@@ -362,7 +394,7 @@ login page and start nothing. Each route is a permission on `MyIndexView`
 `can_syncdiscogsorders`, `can_syncdiscogsordersdeep`,
 `can_syncebaylistings`, `can_syncebayorders`, `can_syncebayordersdeep`,
 `can_syncjob`, `can_calibrateinsertions`, `can_layoutorder`, `can_layouthide`,
-`can_layoutshow`, `can_layoutreset`). Admin gets them on the next start;
+`can_layoutshow`, `can_layoutreset`, `can_homecards`). Admin gets them on the next start;
 give them to any other role that needs the home page or the buttons. In tests,
 `tests/auth.py`'s `signed_in_client()` is an Admin's client.
 

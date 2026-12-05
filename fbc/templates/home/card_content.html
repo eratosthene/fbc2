@@ -1,0 +1,13 @@
+{# One card's title and body. Reads `s`, a cards.ShownCard. #}
+<h2>{{ s.card.title }}{% if s.subtitle %}: {{ s.subtitle }}{% endif %}</h2>
+{% if s.is_empty %}
+<p>
+  No data yet.
+  {% if s.card.sync %}
+  Run <a href="{{ url_for(s.card.sync) }}">{{ s.card.sync_label }}</a>
+  {{ s.card.sync_why }}.
+  {% endif %}
+</p>
+{% else %}
+{% with f = s.figures %}{% include s.card.template %}{% endwith %}
+{% endif %}
