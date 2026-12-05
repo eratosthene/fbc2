@@ -1,13 +1,16 @@
 import copy
 import logging
 
-from flask import redirect, request, session, url_for
+from flask import abort, redirect, request, session, url_for
 from flask_wtf import FlaskForm
-from flask_appbuilder import ModelView
+from flask_appbuilder import ModelView, expose, has_access
+from flask_appbuilder.security.decorators import permission_name
 from flask_appbuilder.models.filters import BaseFilter
 from flask_appbuilder.models.sqla.filters import get_field_setup_query
 from sqlalchemy import asc, case, desc, or_
 from sqlalchemy.sql.elements import ColumnElement
+
+from fbc.core.widgets import LazySearchWidget
 
 logger = logging.getLogger()
 
@@ -81,6 +84,8 @@ class CustomModelView(ModelView):
     A custom ModelView which overrides the various CRUD templates
     """
 
+    search_widget = LazySearchWidget
+
     # List columns Flask-AppBuilder can't sort, mapped to what to sort them by:
     # a column of a related model ("purchase_lot.date"), or a column of this
     # model worked out in SQL. The list column keeps its name; only the sort
@@ -99,6 +104,53 @@ class CustomModelView(ModelView):
         if column in self.sort_by:
             kwargs["order_column"] = self.sort_by[column]
         return super()._get_list_widget(*args, **kwargs)
+
+    # Search columns, besides the relationships, whose dropdown is filled when
+    # its filter is added, not drawn with the page (see LazySearchWidget).
+    search_lazy_columns = ()
+
+    def lazy_search_columns(self):
+        """The search columns whose dropdowns load when asked for."""
+        from flask_appbuilder.fields import QuerySelectField, QuerySelectMultipleField
+
+        columns = []
+        for column in self.search_columns:
+            field_class = getattr(
+                getattr(self.search_form, column, None), "field_class", None
+            )
+            if column in self.search_lazy_columns or (
+                field_class
+                and issubclass(
+                    field_class, (QuerySelectField, QuerySelectMultipleField)
+                )
+            ):
+                columns.append(column)
+        return columns
+
+    def _get_search_widget(self, form=None, exclude_cols=None, widgets=None):
+        # Flask-AppBuilder's own, with the URLs the lazy dropdowns load from.
+        widgets = widgets or {}
+        widgets["search"] = self.search_widget(
+            route_base=self.route_base,
+            form=form,
+            include_cols=self.search_columns,
+            exclude_cols=exclude_cols or [],
+            filters=self._filters,
+            lazy={
+                column: url_for(self.endpoint + ".searchoptions", column=column)
+                for column in self.lazy_search_columns()
+            },
+        )
+        return widgets
+
+    @expose("/searchoptions/<column>/")
+    @has_access
+    @permission_name("list")
+    def searchoptions(self, column):
+        """The search form's <select> for `column`, with every option."""
+        if column not in self.lazy_search_columns():
+            abort(404)
+        return str(self.search_form.refresh()[column]())
 
     list_template = "crud/list.html"
     edit_template = "crud/edit.html"

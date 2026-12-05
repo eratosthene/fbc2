@@ -9,6 +9,7 @@ from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, Select2Widget
 from flask_appbuilder.models.filters import BaseFilter
 from flask_appbuilder.models.sqla.interface import SQLAInterface
 from sqlalchemy import exists
+from sqlalchemy.orm import selectinload
 from wtforms import SelectField
 
 from fbc.models.inventory import PurchaseLot, StorageBox, Unit, match_words
@@ -110,7 +111,23 @@ class FilterUnitArtist(BaseFilter):
 
 
 class UnitInterface(SQLAInterface):
-    """Loads the Pictures counts of a page of Units in one query."""
+    """
+    Loads what a page of Units shows in a few queries, not a few for each row:
+    their Purchase Lots, Storage Boxes, Discogs releases and eBay listings
+    (the Links column), and the Pictures counts.
+    """
+
+    def apply_all(self, query, *args, **kwargs):
+        # Flask-AppBuilder makes the interfaces of related models from this
+        # class too, so only Units get the loading.
+        if self.obj is Unit:
+            query = query.options(
+                selectinload(Unit.purchase_lot),
+                selectinload(Unit.storage_box),
+                selectinload(Unit.discogs_release),
+                selectinload(Unit.ebay_listing),
+            )
+        return super().apply_all(query, *args, **kwargs)
 
     def query(self, *args, **kwargs):
         count, lst = super().query(*args, **kwargs)
@@ -157,6 +174,8 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
         "storage_box": "storage_box.name",
         "artists": "first_artist",
     }
+    # The Artist dropdown lists every Artist: loaded when its filter is added.
+    search_lazy_columns = ("artist",)
     search_form_extra_fields = {
         "has_pictures": SelectField(
             "Has Pictures", choices=[("y", "Yes"), ("n", "No")]

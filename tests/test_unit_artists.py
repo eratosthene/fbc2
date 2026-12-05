@@ -173,7 +173,10 @@ def stock(app):
 
 def test_artist_is_offered_in_search_just_under_name(client, stock):
     html = client.get("/unitmodelview/list/").get_data(as_text=True)
-    assert "No Artist" in html
+    # The Artists are loaded when the filter is added, not with the page.
+    assert "No Artist" not in html
+    options = client.get("/unitmodelview/searchoptions/artist/").get_data(as_text=True)
+    assert "No Artist" in options
     # The Search menu lists its filters in order.
     anchors = re.findall(r'<a href="#" name="(\w+)" class="filter"', html)
     assert anchors.index("artist") == anchors.index("name") + 1

@@ -947,6 +947,27 @@ docker compose -f docker/compose.dev.yml exec app python dev-scripts/fake_ebay.p
 Each takes `--help`. With eBay and Discogs not connected, Ship This can't
 look up the order's earnings, so enter Net Sold yourself.
 
+## Search dropdowns that load when asked for
+
+A list's Search form used to draw every option of every dropdown with the
+page: all the eBay listings, Discogs releases and Artists, whether or not the
+search was opened. Now a dropdown on a table (and any column named in a view's
+`search_lazy_columns`, such as the Units' Artist) is drawn empty. When its
+filter is added, `static/js/lazy-search.js` fetches the options from the
+view's `searchoptions/<column>/` page and keeps whatever was selected. A
+filter already applied still opens with its choice.
+
+A new view that extends `CustomModelView` gets this for free. The page needs
+the `can list` permission, like the list. `LazySearchWidget` in
+`fbc/core/widgets.py` and `tests/test_lazy_search.py` have the detail.
+
+Two other things keep every page to a few queries, which matters because the
+live server's database is on another machine: `fbc/core/permissions.py` loads
+a role's permissions once per request (the menu used to ask for each entry),
+and `UnitInterface` loads a page of Units' lots, boxes, releases and listings
+together. `tests/test_permissions_cache.py` and `tests/test_lazy_search.py`
+count the queries.
+
 ## Number keypads on phone forms
 
 A `CustomModelView` can set `input_modes`, a dict of column name to `"decimal"`
