@@ -51,10 +51,28 @@
     var text = parts.join(", ") + ".";
     if (facts.length) text += " " + facts.join(", ") + ".";
     if (slow.length) text += " Slowest: " + slow.join(", ") + ".";
+    // The home page's cards come after the page (home-cards.js): when the last
+    // one arrived, and how long the server took over each request for them.
+    var cards = window.fbcCards;
+    if (cards) {
+      var asked = (performance.getEntriesByType("resource") || [])
+        .filter(function (e) { return e.name.indexOf("/homecards") >= 0; })
+        .map(function (e) {
+          var total = (e.serverTiming || []).filter(function (t) { return t.name === "total"; })[0];
+          var which = decodeURIComponent((e.name.split("cards=")[1] || "")).split(",")[0];
+          return which + " " + (total ? secs(total.duration) : "?") + " on the server, in " + secs(e.responseEnd - e.startTime);
+        });
+      if (cards.done + cards.failed < cards.total) text += " Cards still loading.";
+      else if (cards.done) text += " Last card in at " + secs(cards.last) + " after the page was asked for.";
+      if (cards.failed) text += " " + cards.failed + " card request" + (cards.failed === 1 ? "" : "s") + " failed.";
+      if (asked.length) text += " Card requests (first card of each): " + asked.join("; ") + ".";
+    }
     box.textContent = text;
   }
 
   // The page's own load time is only known once it has finished loading.
   if (document.readyState === "complete") setTimeout(show, 0);
   else window.addEventListener("load", function () { setTimeout(show, 0); });
+  // And again as each group of cards arrives.
+  window.addEventListener("fbc:cards", function () { setTimeout(show, 0); });
 })();

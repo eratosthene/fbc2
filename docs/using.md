@@ -69,6 +69,12 @@ cards, in this order:
   from everything else here.
 - **Money**: supply cost and other expenses, with Expense Details to open.
 
+The page draws at once with the alerts, and each card says "Loading..." until
+its figures come in, a moment later: the cards fill in as they arrive, not all
+together. If one can't be loaded (the connection dropped, or the server had an
+error) it says "Couldn't load, tap to retry"; tap it to ask again. Other items
+leaves the page again if nothing has sold.
+
 Every page has the shop's name in small type at the bottom.
 
 ### Customizing the home page
@@ -88,10 +94,11 @@ the default order), even if they have customized. A card that has no data yet
 still shows, saying so.
 
 Changing the layout needs four permissions on `MyIndexView`
-(`can_layoutorder`, `can_layouthide`, `can_layoutshow`, `can_layoutreset`).
-Admin gets them the first time the app starts after the update; give them to
-any other role that uses the home page, or its Customize button will fail
-with a message.
+(`can_layoutorder`, `can_layouthide`, `can_layoutshow`, `can_layoutreset`),
+and filling the cards needs a fifth, `can_homecards`. Admin gets them the first
+time the app starts after the update; give them to any other role that uses the
+home page, or its Customize button will fail with a message and its cards will
+say "Couldn't load".
 
 ### Dates and times
 

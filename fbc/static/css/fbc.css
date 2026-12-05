@@ -20,6 +20,11 @@ h6 { font-size: 10.2px; margin-top: 8.5px; margin-bottom: 8.5px; }
 .customizing .home-card { border: 1px dashed #bbb; border-radius: 4px; padding: 0 10px 10px; margin-bottom: 10px; }
 .home-handle { float: left; margin: 20px 8px 0 0; cursor: grab; color: #777; font-size: 18px; touch-action: none; }
 .home-card-tools { margin-top: 18px; }
+/* A card waiting for its figures (static/js/home-cards.js): tall enough that
+   the cards below don't jump much when it fills. */
+.home-card-loading { min-height: 120px; }
+.home-card-loading .home-card-status { margin-top: 8px; }
+.home-card-failed .home-card-status .btn { margin-top: 8px; }
 .home-hidden-card { margin: 6px 0; }
 .sortable-ghost { opacity: 0.4; }
 

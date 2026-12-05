@@ -1,0 +1,7 @@
+{# What /homecards answers with: each card's content, for static/js/home-cards.js
+to put in the card's placeholder (index.html). #}
+{% for s in shown %}
+<div data-card="{{ s.card.key }}" data-visible="{{ 1 if s.visible else 0 }}">
+{% include 'home/card_content.html' %}
+</div>
+{% endfor %}

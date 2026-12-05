@@ -3,6 +3,7 @@ Other Items (#62): eBay listings outside Music > Vinyl Records, kept out of
 every record figure, with their own sales line, Ship This and menu entry.
 """
 
+from home_page import home_html
 import datetime
 
 import pytest
@@ -431,7 +432,7 @@ def test_the_home_page_shows_the_other_items_line(client):
     item.sold, item.sales_receipt_id = True, receipt.id
     db.session.commit()
 
-    page = client.get("/").get_data(as_text=True)
+    page = home_html(client)
 
     assert "Other items:" in page and "$25.00" in page
 
@@ -439,7 +440,7 @@ def test_the_home_page_shows_the_other_items_line(client):
 def test_the_home_page_has_no_other_items_line_without_sales(client):
     _other()
 
-    assert "Other items:" not in client.get("/").get_data(as_text=True)
+    assert "Other items:" not in home_html(client)
 
 
 def test_other_item_orders_stay_in_orders_to_ship(app):

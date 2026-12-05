@@ -79,8 +79,20 @@ def test_the_home_page_logs_its_pieces_even_when_timing_is_off(client, logged):
     assert "Server-Timing" not in response.headers
     text = " ".join(r.getMessage() for r in logged)
     assert "timing GET / " in text and "task_counts=" in text
-    assert "card_" in text and "layout=" in text
+    assert "layout=" in text
     assert 'id="fbc-timing"' not in response.get_data(as_text=True)
+
+
+def test_each_cards_request_logs_its_own_pieces_even_when_timing_is_off(client, logged):
+    response = client.get("/homecards?cards=stock,money")
+
+    assert response.status_code == 200
+    assert "Server-Timing" not in response.headers
+    text = " ".join(r.getMessage() for r in logged)
+    assert "timing GET /homecards " in text
+    assert (
+        "card_stock=" in text and "card_money=" in text and "shared_inventory=" in text
+    )
 
 
 def test_with_timing_on_the_header_and_footer_are_there(client, app):

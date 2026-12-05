@@ -6,6 +6,11 @@ and, if a sync fills it, which one. The To do banner above them isn't a card.
 A card's figures are only worked out when the card is shown. Figures that
 several cards use (the all-time numbers) are worked out once per page, through
 Shared, so showing more cards never repeats a query.
+
+The page doesn't work the figures out itself: it draws a placeholder for each
+card, and the browser then asks for the cards' HTML (fbc/sales/index.py,
+`homecards`). Cards whose figures overlap have the same `group` and are asked
+for together, so one request, with one Shared, loads what they share once.
 """
 
 from dataclasses import dataclass
@@ -47,7 +52,9 @@ class Card:
     `sync` (a view endpoint, such as "MyIndexView.syncebaylistings") when
     running it would fill the card; `sync_label` and `sync_why` finish the
     sentence "Run <sync_label> <sync_why>." A card with `hide_when_empty`
-    shows nothing at all instead.
+    shows nothing at all instead. `group` names the request the card is loaded
+    in: cards that read the same heavy figures go in one, so those are loaded
+    once (see `GROUPS`).
     """
 
     key: str
@@ -60,6 +67,7 @@ class Card:
     sync_label: str = ""
     sync_why: str = ""
     hide_when_empty: bool = False
+    group: str = "light"
 
 
 @dataclass(frozen=True)
@@ -398,25 +406,28 @@ CARDS = [
             " this month has used"
         ),
     ),
-    Card("stock", "Stock", "home/stock.html", _stock_figures),
+    Card("stock", "Stock", "home/stock.html", _stock_figures, group="units"),
     Card(
         "ytd",
         "Year to date",
         "home/ytd.html",
         _ytd_figures,
         subtitle=lambda f: f["ytd"]["start"].year,
+        group="receipts",
     ),
     Card(
         "marketplace_sales",
         "All time: Sales by marketplace",
         "home/marketplace_sales.html",
         _marketplace_figures,
+        group="receipts",
     ),
     Card(
         "profit_breakeven",
         "All Time: Profit & Breakeven",
         "home/profit_breakeven.html",
         _profit_breakeven_figures,
+        group="units",
     ),
     Card(
         "other_items",
@@ -430,8 +441,16 @@ CARDS = [
         sync_why="to see what Other Items have sold",
         hide_when_empty=True,
     ),
-    Card("money", "Money", "home/money.html", _money_figures),
+    Card("money", "Money", "home/money.html", _money_figures, group="units"),
 ]
+
+# The requests the page makes, by the `group` of the cards in each. Stock,
+# Profit & Breakeven and Money read the Units (`inventory`); Year to date and
+# Sales by marketplace read the Sales Receipts (`receipts`); Listings and Other
+# Items are cheap. Year to date also loads the Units, as its own request has no
+# Shared in common with the first: that costs one more load of them, side by
+# side, and keeps a slow card from holding up the rest.
+GROUPS = ("units", "receipts", "light")
 
 
 BY_KEY = {card.key: card for card in CARDS}
