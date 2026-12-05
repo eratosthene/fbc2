@@ -205,6 +205,7 @@ class SalesReceiptModelView(ArchivableViewMixin, CustomModelView):
         "notes",
     ]
     edit_columns = add_columns
+    search_remote_columns = ("ebay_orders", "discogs_orders")
     search_columns = add_columns + ["archived"]
     validators_columns = {"discogs_orders": [not_both_marketplaces]}
 
@@ -821,6 +822,7 @@ class ListingEndModelView(CustomModelView):
         "message",
     ]
     show_columns = list_columns + ["created"]
+    search_remote_columns = ("unit",)
     search_columns = ["unit", "sold_on", "ended_on", "listing_ref", "status"]
     label_columns = {
         "fmt_order": "Sold On",

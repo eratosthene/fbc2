@@ -961,6 +961,39 @@ A new view that extends `CustomModelView` gets this for free. The page needs
 the `can list` permission, like the list. `LazySearchWidget` in
 `fbc/core/widgets.py` and `tests/test_lazy_search.py` have the detail.
 
+### Big tables: search as you type
+
+Thousands of options are slow to build and to draw, so a view lists its big
+tables in `search_remote_columns` (a subset of its lazy columns; the Units'
+`artist`, `discogs_release` and `ebay_listing`, a release's `artists`,
+`genres`, `styles` and `discogs_instances`, and so on). Decide each column by
+hand: small lists (Purchase Lots, Storage Boxes, Folders, payment methods)
+stay as they are. Only Search forms do this; Add and Edit keep their dropdowns.
+
+Such a column is drawn as an empty `<select data-remote-options="...">`, and
+`lazy-search.js` makes it a Select2 box with `ajax`, 250 ms debounced. The same
+`searchoptions/<column>/` page then answers with Select2 JSON,
+`{"results": [{"id", "text"}], "pagination": {"more": bool}}`:
+
+- `q` and `page` (from 1, 50 a page): `q` is a case-insensitive substring of
+  the label. The order and labels are the old dropdown's, with its pinned
+  entries ("No Artist", the blank `__None` of a single select) first.
+- `ids` (repeatable): the labels of values already applied, so a filter in the
+  address shows its name, not its id. The script asks once per row.
+
+`CustomModelView._search_options` builds a column's whole option list from the
+form field (`iter_choices`) and keeps it **per process for 60 seconds**
+(`SEARCH_OPTIONS_SECONDS`); typing then filters and pages that list in Python.
+The first open after a pause pays the full table load, and a row added in the
+last minute shows only after it (an `ids` lookup that misses reloads, so an
+applied filter always gets its label). Tests call `clear_search_options_cache`
+(an autouse fixture in `tests/conftest.py`).
+
+The rows of one column are copies of one field and so share an id, and Select2
+keeps its state by id; the script gives each remote select its own id, and
+rebuilds a box that Flask-AppBuilder's own `.select2()` call took down.
+Submitting still sends `_flt_<n>_<column>`, so URLs and saved filters work.
+
 Two other things keep every page to a few queries, which matters because the
 live server's database is on another machine: `fbc/core/permissions.py` loads
 a role's permissions once per request (the menu used to ask for each entry),
