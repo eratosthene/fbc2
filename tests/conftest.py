@@ -116,6 +116,15 @@ def db():
 
 
 @pytest.fixture(autouse=True)
+def fresh_search_options():
+    """The search dropdowns keep their options for a minute; not across tests."""
+    from fbc.core.forms import clear_search_options_cache
+
+    clear_search_options_cache()
+    yield
+
+
+@pytest.fixture(autouse=True)
 def app_context():
     """
     Give every test an application/request context (so things like
