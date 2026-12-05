@@ -16,3 +16,20 @@ def test_units_list_has_one_grades_column():
     columns = UnitModelView.list_columns
     assert "grades_column" in columns
     assert not {"record_grade", "sleeve_grade", "dust_jacket_grade"} & set(columns)
+
+
+def test_grades_sort_orders_by_the_shown_text():
+    from fbc import db
+
+    texts = [
+        ("VG", "VG", None),
+        ("NM", "VG+", "VG"),
+        ("NM", "VG+", None),
+    ]
+    for i, (r, s, d) in enumerate(texts):
+        db.session.add(
+            Unit(name=f"u{i}", record_grade=r, sleeve_grade=s, dust_jacket_grade=d)
+        )
+    db.session.commit()
+    rows = db.session.query(Unit).order_by(Unit.grades_sort).all()
+    assert [u.grades_column() for u in rows] == sorted(u.grades_column() for u in rows)

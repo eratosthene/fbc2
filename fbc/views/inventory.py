@@ -172,7 +172,7 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
         "purchase_lot": "purchase_lot.date",
         "storage_box": "storage_box.name",
         "artists": "first_artist",
-        "grades_column": "record_grade",
+        "grades_column": "grades_sort",
     }
     # The Artist dropdown lists every Artist: loaded when its filter is added.
     search_lazy_columns = ("artist",)

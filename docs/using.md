@@ -38,7 +38,8 @@ Some columns sort by something other than what they show:
 - Artists, Genres and Styles list several names, so they sort by the first one
   alphabetically (a Unit's Artists too). An Artist counts as its sort name when it has one, as the
   list shows it. On the Units Rebox list, Genres and Styles are the Release's.
-- Grades on the Units list sorts by the Record Grade.
+- Grades on the Units list sorts by the text it shows, so `NM/VG+/None` comes
+  before `NM/VG+/VG`.
 - A price or amount sorts as a number, so $9.00 comes before $10.00. An
   Expense's Category and a Supply Use's For sort by the stored name, not the
   label.
