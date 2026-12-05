@@ -32,7 +32,12 @@
     if (a.target && a.target !== "_self") return false;
     if (a.protocol !== "http:" && a.protocol !== "https:") return false;
     if (a.origin !== window.location.origin) return false;
-    // A link to a place on this same page only scrolls.
+    // A link to a place on this same page only scrolls. A bare "#" (Add Filter
+    // in a search, and other links a script handles) has an empty hash, so it
+    // is read from the attribute: it used to dim the page for the full safety
+    // wait.
+    var href = a.getAttribute("href") || "";
+    if (href.charAt(0) === "#") return false;
     if (a.hash && a.pathname === window.location.pathname && a.search === window.location.search) return false;
     return true;
   }
