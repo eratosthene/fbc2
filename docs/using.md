@@ -1405,8 +1405,9 @@ full screen, without the browser's address bar. It is the same site, so
 it needs the address to be HTTPS (the live address is). What it saves on the
 phone is under [What stays on the phone](#what-stays-on-the-phone).
 
-- **iPhone** (Safari): open the site, tap Share, then Add to Home Screen. It
-  has to be Safari; other iPhone browsers can't add it.
+- **iPhone** (Safari or Chrome): open the site, tap Share, then Add to Home
+  Screen. In Chrome the Share button is in the address bar, and it needs
+  iOS 16.4 or later. Chrome is checked to work; other iPhone browsers aren't.
 - **Android** (Chrome): open the site, tap the menu (three dots), then Install
   app (or Add to Home screen).
 
