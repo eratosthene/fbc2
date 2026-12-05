@@ -31,6 +31,15 @@ def test_it_leaves_alone_what_does_not_replace_the_page():
     assert '"pageshow"' in JS and "SAFETY_MS" in JS
 
 
+def test_a_bare_hash_link_is_not_a_page_change():
+    # Add Filter in a search is <a href="#">: its .hash is empty, so it was
+    # taken for a link to another page and dimmed the screen for the whole
+    # safety wait (15 s). The href attribute is what says it stays here.
+    assert 'getAttribute("href")' in JS and 'charAt(0) === "#"' in JS
+    # The check comes before any that start the wait.
+    assert JS.index('charAt(0) === "#"') < JS.index("return true;")
+
+
 def test_the_iphone_gets_its_touch_listener():
     assert '"touchstart"' in JS
 
