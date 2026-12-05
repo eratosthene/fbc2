@@ -12,6 +12,7 @@ from flask_appbuilder import AppBuilder, Model
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from fbc.core import devmode, localtime, logs, phone_data, pwa, settings, timing
+from fbc.core import permissions
 from fbc.sales.index import MyIndexView
 
 logging.basicConfig(format="%(asctime)s:%(levelname)s:%(name)s:%(message)s")
@@ -100,6 +101,7 @@ else:
     # current_app, so it needs an app context, here and when adding views below.
     with app.app_context():
         appbuilder = AppBuilder(app, db.session, indexview=MyIndexView)
+        permissions.install(appbuilder.sm)
 
     @app.errorhandler(404)
     def page_not_found(e):
