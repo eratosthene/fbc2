@@ -148,9 +148,7 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
         "name",
         "artists",
         "unit_type",
-        "record_grade",
-        "sleeve_grade",
-        "dust_jacket_grade",
+        "grades_column",
         "pressing",
         "fmt_retail_price",
         "sold",
@@ -161,6 +159,7 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
     ]
     label_columns = {
         "fmt_retail_price": "Retail Price",
+        "grades_column": "Grades",
         "link_column": "Links",
         "picture_count": "Pictures",
         "has_pictures": "Has Pictures",
@@ -173,6 +172,7 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
         "purchase_lot": "purchase_lot.date",
         "storage_box": "storage_box.name",
         "artists": "first_artist",
+        "grades_column": "grades_sort",
     }
     # The Artist dropdown lists every Artist: loaded when its filter is added.
     search_lazy_columns = ("artist",)

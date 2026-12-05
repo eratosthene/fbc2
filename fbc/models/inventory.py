@@ -13,6 +13,7 @@ from sqlalchemy import (
     Date,
     Table,
     false,
+    func,
 )
 from sqlalchemy.orm import relationship
 from fbc.core.formatting import fprice
@@ -139,6 +140,13 @@ class Unit(Model):
     def grading_text(self):
         """The record and sleeve grades as one short text, "VG+/VG"."""
         return "/".join(g for g in (self.record_grade, self.sleeve_grade) if g)
+
+    def grades_column(self):
+        """The three grades for the list, "VG+/VG/None". A missing one is None."""
+        return "/".join(
+            g or "None"
+            for g in (self.record_grade, self.sleeve_grade, self.dust_jacket_grade)
+        )
 
     def __unicode__(self):
         return " ".join((self.name, self.unit_type, self.pressing, self.grading_text()))
@@ -366,3 +374,14 @@ def match_words(query, text):
             )
         )
     return query
+
+
+# What the Units list sorts its Grades column by: the same text grades_column()
+# shows, worked out in SQL. A plain expression, not a mapped column.
+Unit.grades_sort = func.concat(
+    func.coalesce(Unit.record_grade, "None"),
+    "/",
+    func.coalesce(Unit.sleeve_grade, "None"),
+    "/",
+    func.coalesce(Unit.dust_jacket_grade, "None"),
+)

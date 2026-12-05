@@ -38,6 +38,8 @@ Some columns sort by something other than what they show:
 - Artists, Genres and Styles list several names, so they sort by the first one
   alphabetically (a Unit's Artists too). An Artist counts as its sort name when it has one, as the
   list shows it. On the Units Rebox list, Genres and Styles are the Release's.
+- Grades on the Units list sorts by the text it shows, so `NM/VG+/None` comes
+  before `NM/VG+/VG`.
 - A price or amount sorts as a number, so $9.00 comes before $10.00. An
   Expense's Category and a Supply Use's For sort by the stored name, not the
   label.
@@ -294,6 +296,10 @@ A Unit has a grade and a note for each of its parts, and Extras:
 - **Dust Jacket Grade** and **Dust Jacket Note**: the paper or plastic sleeve
   that holds the disc inside the record sleeve. Leave them blank when there
   isn't one. eBay calls its grade Inlay Condition.
+
+The Units list shows the three grades in one Grades column, record, sleeve and
+dust jacket, like `VG+/VG/None`. A grade that isn't set shows as `None`.
+
 - **Extras**: anything else that comes with it.
 
 A grade is the short Goldmine abbreviation (`VG+`, `NM or M-`). A note is a
