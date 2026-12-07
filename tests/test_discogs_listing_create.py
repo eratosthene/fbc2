@@ -680,3 +680,15 @@ def test_make_for_sale_that_discogs_refuses_stays_on_the_listing(client, fake):
     response = client.post("/discogslistingmodelview/makeforsale/7001")
 
     assert response.headers["Location"].endswith("/show/7001")
+
+
+def test_the_form_page_goes_back_to_the_units_list_it_came_from(client, fake):
+    unit = _unit()
+    list_url = (
+        "/unitsneedingdiscogsdraftsview/list/?psize_UnitsNeedingDiscogsDraftsView=50"
+    )
+    client.get(list_url)
+
+    html = client.get(_url(unit)).get_data(as_text=True)
+
+    assert f'href="{list_url}">Back' in html

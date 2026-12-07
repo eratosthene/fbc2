@@ -688,3 +688,31 @@ def test_ship_this_goes_back_to_the_orders_to_ship_list_it_came_from(client, fin
     assert response.status_code == 302
     assert response.headers["Location"].endswith(list_url)
     assert db.session.query(SalesReceipt).count() == 1
+
+
+def test_ship_this_link_goes_back_to_the_orders_to_ship_list(client, finances):
+    _other()
+    order = _order()
+    list_url = "/orderstoshipview/list/?psize_OrdersToShipView=50"
+    client.get(list_url)
+
+    # The Ship This button links to the plain eBay Orders view.
+    response = client.post(
+        "/ebayordermodelview/ship/" + order.order_id, data={"net_sold": "16.50"}
+    )
+
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith(list_url)
+
+
+def test_ship_this_cancel_goes_back_to_the_orders_to_ship_list(client, finances):
+    _other()
+    order = _order()
+    list_url = "/orderstoshipview/list/?psize_OrdersToShipView=50"
+    client.get(list_url)
+
+    html = client.get("/ebayordermodelview/ship/" + order.order_id).get_data(
+        as_text=True
+    )
+
+    assert f'href="{list_url}" class="btn btn-default">Cancel' in html

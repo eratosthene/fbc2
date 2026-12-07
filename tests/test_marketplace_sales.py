@@ -591,3 +591,13 @@ def test_a_problem_shipping_a_discogs_order_stays_on_its_page(client, discogs):
     )
 
     assert response.status_code == 200
+
+
+def test_a_discogs_ship_page_cancel_goes_back_to_the_list_it_came_from(client, discogs):
+    _discogs_order(_unit())
+    list_url = "/discogsorderstoshipview/list/?psize_DiscogsOrdersToShipView=50"
+    client.get(list_url)
+
+    html = client.get("/discogsordermodelview/ship/1-100").get_data(as_text=True)
+
+    assert f'href="{list_url}" class="btn btn-default">Cancel' in html

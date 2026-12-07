@@ -40,7 +40,7 @@ from fbc.core.widgets import (
     DiscogsOrderListWidget,
     DiscogsReleaseListWidget,
 )
-from fbc.views.inventory import UnitModelView
+from fbc.views.inventory import UnitModelBaseView, UnitModelView
 
 
 logger = logging.getLogger()
@@ -329,6 +329,8 @@ class DiscogsListingModelView(SyncedViewMixin, CustomModelView):
         return self.render_template(
             "discogs_listing/form.html",
             title="List on Discogs",
+            # The Units list it was started from, or a Units task list.
+            back_url=self.list_url_came_from(UnitModelBaseView, "UnitModelView"),
             unit=unit,
             values=values,
             errors=errors,
@@ -535,6 +537,7 @@ class DiscogsOrderModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelVie
         return self.render_template(
             "discogs_order/ship.html",
             title="Ship This",
+            back_url=self.list_url_came_from(),
             order=order,
             units=units,
             earned=earned,

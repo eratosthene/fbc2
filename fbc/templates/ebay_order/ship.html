@@ -167,7 +167,7 @@ back for combined shipping.{% endif %}</div>
   copies from Discogs.</p>
   <div class="ship-actions">
     <button name="action" value="ship" class="btn btn-primary" {% if missing_items or boxes|sum(attribute='short') %}disabled{% endif %}>Ship</button>
-    <a href="{{ url_for('EbayOrderModelView.list') }}" class="btn btn-default">Cancel</a>
+    <a href="{{ back_url }}" class="btn btn-default">Cancel</a>
   </div>
 </form>
 </div>
