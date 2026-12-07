@@ -583,7 +583,11 @@ and Discogs's selling fee. Press Sync on that list, run
   but not what payment processing took or what the label cost, so fbc can't
   know what you earned. Wherever a Discogs sale's earnings show (Ship This,
   the Sales Receipt and the home page) they are the total less Discogs's fee,
-  and say so. Correct Net Sold to what you really kept.
+  and say so. Enter the label cost on Ship This, and correct Net Sold to what
+  you really kept.
+- Once a tracking number is on an order (a Discogs label, Pirate Ship or you
+  on the Discogs site), the next sync shows it in the Tracking column (see
+  "Shipment tracking").
 - The list has a Ship This link on each order not shipped yet, and a link to
   its Sales Receipt after (see "Ship This for a Discogs order").
 - Old finished orders can be archived (see Archiving).
@@ -993,10 +997,17 @@ Sales Receipt for the order:
 - It finds the Units from the order's items. Every item must link to a Unit
   that isn't sold yet; if not, it says which and links to adding the Sales
   Receipt by hand. A cancelled order can't be shipped.
+- **Label cost** is optional: what the label cost, from its receipt (Pirate
+  Ship, or Discogs's own labels). Discogs's API doesn't give it. The buyer's
+  shipping charge is on the page, and as you type, it says how far over or
+  short of the label that is. The Sales Receipt gets a shipping label line for
+  the cost, which counts under Shipping labels in the earnings totals.
 - **Net Sold** starts as Discogs's total (items, shipping and any tax) less its
-  selling fee. Discogs's API has no payment processing fee or label cost, so
-  change it to what you really kept. The Sales Receipt shows the sale and
-  Discogs's fee as lines, and any difference as a manual adjustment.
+  selling fee and the label cost, and follows the label cost as you type it
+  until you change Net Sold yourself. Discogs's API has no payment processing
+  fee, so change it to what you really kept. The Sales Receipt shows the sale,
+  Discogs's fee and the label as lines, and any difference as a manual
+  adjustment.
 - Sold Price is the items' prices, without shipping, as for eBay.
 - It takes the supplies you used out of stock and can remove each Unit's own
   copy from the Discogs collection, as for eBay.
@@ -1183,6 +1194,13 @@ a listing that is sorted is skipped, and no listing gets two Items. It does
 nothing in Dev Mode, since it reaches eBay.
 
 ### Shipment tracking
+
+Each Discogs Order shows its carrier and tracking number too, linked to the
+page Discogs gives for it. fbc only reads them from Discogs with the orders
+sync. It never sets the tracking number or the order's status, so the
+number comes from your Discogs label, Pirate Ship (which also marks the order
+shipped) or you on the Discogs site. The Ship This page shows it, and the
+orders list can search on it.
 
 Each eBay Order shows its carrier and tracking number, linked to the
 carrier's own tracking page (USPS, UPS, FedEx and DHL; any other carrier

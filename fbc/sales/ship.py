@@ -365,14 +365,15 @@ def discogs_shipment_units(order):
     return units, []
 
 
-def discogs_earnings(order):
+def discogs_earnings(order, label_cost=None):
     """
     The earnings lines for a Discogs `order`, as SalesReceiptLine's columns,
     and what they add up to (None with no lines). Discogs's API gives the
     order's total and its selling fee, and no payment processing fee or
-    shipping label cost, so these are the sale and the fee only. The
-    owner corrects Net Sold to what was really kept, and the difference
-    becomes a manual adjustment line.
+    shipping label cost, so these are the sale and the fee, and a shipping
+    label line for `label_cost` when the owner typed one in. The owner
+    corrects Net Sold to what was really kept, and the difference becomes a
+    manual adjustment line.
     """
     from fbc.models.sales import DISCOGS_FEE, FEE
 
@@ -393,6 +394,15 @@ def discogs_earnings(order):
                 "fee_type": DISCOGS_FEE,
                 "label": "Discogs selling fee",
                 "amount": -round(order.fee, 2),
+                "transaction_date": order.created_time,
+            }
+        )
+    if label_cost:
+        lines.append(
+            {
+                "kind": "SHIPPING_LABEL",
+                "label": "Shipping label",
+                "amount": -round(label_cost, 2),
                 "transaction_date": order.created_time,
             }
         )

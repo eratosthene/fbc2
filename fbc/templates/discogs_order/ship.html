@@ -6,13 +6,14 @@
 it and mark it shipped there.</p>
 
 <table class="table table-bordered table-condensed" style="width: auto">
-  <tr><th>Order</th><th>Date</th><th>Status</th><th>Items</th><th>Shipping paid</th><th>Total</th></tr>
+  <tr><th>Order</th><th>Date</th><th>Status</th><th>Items</th><th>Shipping paid</th><th>Tracking</th><th>Total</th></tr>
   <tr>
     <td>{{ order.fmt_url() }}</td>
     <td>{{ order.created_time | localtime }}</td>
     <td>{{ order.status }}</td>
     <td>{% for item in order.items %}{% if not loop.first %}<br>{% endif %}{{ item.title }}{% if item.price is not none %} ({{ money(item.price) }}){% endif %}{% endfor %}</td>
     <td class="text-right">{{ order.fmt_shipping() }}</td>
+    <td>{{ order.fmt_tracking() }}</td>
     <td class="text-right">{{ order.fmt_total() }}</td>
   </tr>
 </table>
@@ -31,14 +32,23 @@ it and mark it shipped there.</p>
 
 <h4>Earnings</h4>
 <div class="alert alert-info">Discogs's API gives the order's total and its selling
-fee, but not its payment processing fee or what the shipping label cost. Net Sold
-starts as the total less Discogs's fee. Change it to what you really keep; the
-difference is saved as a manual adjustment line.</div>
+fee, but not its payment processing fee or what the shipping label cost. Enter
+the label cost below, from the label's receipt (Pirate Ship, or Discogs's own
+labels). Net Sold starts as the total less Discogs's fee and the label. Change
+it to what you really keep; the difference, such as the payment processing fee,
+is saved as a manual adjustment line.</div>
 {% if lines %}
 {{ lines_table(lines, "Total less Discogs's fee", earned) }}
 {% endif %}
 
 <form method="post" action="{{ url_for('DiscogsOrderModelView.ship', pk=order.order_id) }}">
+  <div class="form-group" style="max-width: 200px">
+    <label for="label_cost">Label cost</label>
+    <input type="text" id="label_cost" name="label_cost" class="form-control"
+      value="{{ values.get('label_cost', '') if values is not none else '' }}"
+      data-shipping-paid="{{ '%.2f'|format(order.shipping or 0) }}">
+    <p class="help-block" id="label_margin">Optional. The buyer paid {{ order.fmt_shipping() or '$0.00' }} for shipping.</p>
+  </div>
   <div class="form-group" style="max-width: 200px">
     <label for="net_sold">Net Sold</label>
     <input type="text" id="net_sold" name="net_sold" class="form-control" required
@@ -85,7 +95,34 @@ difference is saved as a manual adjustment line.</div>
   Discogs's fee as its earnings lines (and a manual adjustment line if Net
   Sold differs), marks {% if units|length > 1 %}the Units{% else %}the Unit{% endif %}
   sold with it, takes the supplies used out of stock and removes only the
-  ticked Units' own copies from the Discogs collection.</p>
+  ticked Units' own copies from the Discogs collection. A label cost is saved as a shipping label line.</p>
+  <script>
+  // Net Sold follows the label cost until it is typed over by hand.
+  (function () {
+    var label = document.getElementById("label_cost");
+    var net = document.getElementById("net_sold");
+    var note = document.getElementById("label_margin");
+    var paid = parseFloat(label.dataset.shippingPaid) || 0;
+    var base = parseFloat(net.value) || 0;
+    var cost0 = parseFloat(label.value.replace("$", "")) || 0;
+    base += cost0;
+    var shown = net.value;
+    // A page redrawn after a problem keeps what was typed.
+    var follow = {{ 'true' if values is none else 'false' }} && shown !== "";
+    function update() {
+      var cost = parseFloat(label.value.replace("$", ""));
+      if (isNaN(cost) || cost < 0) { cost = 0; }
+      if (follow && net.value === shown) {
+        shown = (base - cost).toFixed(2);
+        net.value = shown;
+      }
+      var margin = paid - cost;
+      note.textContent = "Optional. The buyer paid $" + paid.toFixed(2) + " for shipping" +
+        (label.value.trim() ? ": $" + Math.abs(margin).toFixed(2) + (margin >= 0 ? " over" : " short") + " of the label." : ".");
+    }
+    label.addEventListener("input", update);
+  })();
+  </script>
   <button class="btn btn-primary">Ship</button>
   <a href="{{ url_for('DiscogsOrderModelView.list') }}" class="btn btn-default">Cancel</a>
 </form>

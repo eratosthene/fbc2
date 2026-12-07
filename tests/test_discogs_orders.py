@@ -93,6 +93,40 @@ def test_an_order_is_read_with_every_field(app, orders):
     assert account.names() == ["orders"]
 
 
+def test_tracking_is_read_and_a_blank_never_wipes_it(app, orders):
+    tracking = {
+        "number": "9400111899",
+        "carrier": "USPS",
+        "url": "https://tools.usps.com/go/TrackConfirmAction?tLabels=9400111899",
+    }
+    orders([_order(tracking=tracking)])
+    jobs.sync_discogs_orders()
+
+    row = db.session.get(DiscogsOrder, "1-100")
+    assert (row.shipping_carrier, row.tracking_number) == ("USPS", "9400111899")
+    assert row.tracking_url == tracking["url"]
+    assert 'href="' + tracking["url"] + '"' in str(row.fmt_tracking())
+    assert "USPS 9400111899" in str(row.fmt_tracking())
+
+    orders([_order(tracking={"number": ""})])
+    jobs.sync_discogs_orders()
+
+    db.session.expire_all()
+    assert db.session.get(DiscogsOrder, "1-100").tracking_number == "9400111899"
+
+
+def test_an_order_with_no_tracking_shows_none_and_a_odd_link_isnt_linked(app, orders):
+    orders([_order()])
+    jobs.sync_discogs_orders()
+    row = db.session.get(DiscogsOrder, "1-100")
+    assert row.tracking_number is None and row.fmt_tracking() == ""
+
+    row.tracking_number = "1Z"
+    row.tracking_url = "javascript:alert(1)"
+    assert "href" not in str(row.fmt_tracking())
+    assert str(row.fmt_tracking()) == "1Z"
+
+
 def test_a_plain_sync_reads_30_days_and_a_deep_one_everything(app, orders):
     account = orders([])
 
@@ -246,12 +280,18 @@ def test_the_list_and_show_pages_work_and_are_read_only(admin_client, orders):
     )
 
 
-def test_the_migration_builds_the_tables_the_models_describe(db):
-    spec = importlib.util.spec_from_file_location(
-        "m", VERSIONS / "c3e7a1d94b58_add_discogs_order.py"
-    )
+def _migration(name):
+    spec = importlib.util.spec_from_file_location("m_" + name[:12], VERSIONS / name)
     migration = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(migration)
+    return migration
+
+
+def test_the_migrations_build_the_tables_the_models_describe(db):
+    migrations = [
+        _migration("c3e7a1d94b58_add_discogs_order.py"),
+        _migration("c5e9a2b7d4f1_add_tracking_to_discogs_order.py"),
+    ]
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
 
@@ -261,7 +301,8 @@ def test_the_migration_builds_the_tables_the_models_describe(db):
             "unit", sa.MetaData(), sa.Column("id", sa.Integer, primary_key=True)
         ).create(conn)
         with Operations.context(MigrationContext.configure(conn)):
-            migration.upgrade()
+            for migration in migrations:
+                migration.upgrade()
         inspector = sa.inspect(conn)
         for name in ("discogs_order", "discogs_order_item"):
             built = {c["name"]: c for c in inspector.get_columns(name)}
@@ -271,6 +312,12 @@ def test_the_migration_builds_the_tables_the_models_describe(db):
             for column in table.columns:
                 assert built[column.name]["nullable"] == column.nullable, column.name
             assert indexed == {(c.name,) for c in table.columns if c.index}
+
+
+def test_the_tracking_migration_comes_after_the_orders_one():
+    text = (VERSIONS / "c5e9a2b7d4f1_add_tracking_to_discogs_order.py").read_text()
+
+    assert 'down_revision = "b3d8f1a6c2e9"' in text
 
 
 def test_the_listings_migration_is_still_the_one_before_it():

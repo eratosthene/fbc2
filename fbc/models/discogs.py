@@ -443,6 +443,12 @@ class DiscogsOrder(Model):
     # What the buyer paid for shipping.
     shipping = Column(Float)
     shipping_method = Column(String(100))
+    # From Discogs once a tracking number is on the order (set on its site, or
+    # by Pirate Ship or Discogs's own labels). fbc only reads them. The URL is
+    # Discogs's own link to the carrier's page.
+    shipping_carrier = Column(String(40))
+    tracking_number = Column(String(40))
+    tracking_url = Column(String(255))
     # Discogs's selling fee, which it takes from the seller.
     fee = Column(Float)
     # Items plus shipping (and tax), as Discogs works it out.
@@ -500,6 +506,22 @@ class DiscogsOrder(Model):
         if len(self.items) > 1:
             title += " (+%d more)" % (len(self.items) - 1)
         return title
+
+    def fmt_tracking(self):
+        """The carrier and tracking number, linked to the carrier's page."""
+        from markupsafe import escape
+
+        if not self.tracking_number:
+            return ""
+        text = escape(
+            ((self.shipping_carrier or "") + " " + self.tracking_number).strip()
+        )
+        # The link is only used if it is a web address.
+        if not (self.tracking_url or "").startswith(("https://", "http://")):
+            return text
+        return Markup('<a href="{}" target="_blank" rel="noopener">{}</a>').format(
+            self.tracking_url, text
+        )
 
     def is_cancelled(self):
         """Discogs's own words: Cancelled (Non-Paying Buyer) and the like."""

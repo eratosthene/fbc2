@@ -169,6 +169,21 @@ def test_earnings_are_the_total_and_discogs_fee_and_nothing_else(app):
     assert net == order.net() == 22.08
 
 
+def test_a_label_cost_is_a_shipping_label_line(app):
+    order = _discogs_order(_unit())
+
+    lines, net = ship.discogs_earnings(order, 4.5)
+
+    assert [(x["kind"], x["amount"]) for x in lines] == [
+        ("SALE", 24.0),
+        ("FEE", -1.92),
+        ("SHIPPING_LABEL", -4.5),
+    ]
+    assert net == 17.58
+    # No cost, or a zero one, adds no line.
+    assert len(ship.discogs_earnings(order, 0)[0]) == 2
+
+
 def test_units_must_be_linked_and_unsold(app):
     unit = _unit()
     order = _discogs_order(unit)
@@ -221,6 +236,54 @@ def test_shipping_records_the_receipt_and_marks_the_unit_sold(client, discogs):
     again = client.get("/discogsordermodelview/ship/1-100")
     assert again.status_code == 302
     assert db.session.query(SalesReceipt).count() == 1
+
+
+def test_shipping_with_a_label_cost_keeps_it_as_a_label_line(client, discogs):
+    order = _discogs_order(_unit())
+
+    page = client.post(
+        "/discogsordermodelview/ship/1-100",
+        data={"net_sold": "17.00", "label_cost": "$4.50"},
+    )
+
+    assert page.status_code == 302
+    db.session.expire_all()
+    [receipt] = order.sales_receipts
+    # 24.00 - 1.92 - 4.50 = 17.58 in the lines; Net Sold 17.00 leaves 0.58 over.
+    assert [(x.kind, x.amount) for x in receipt.lines] == [
+        ("SALE", 24.0),
+        ("FEE", -1.92),
+        ("SHIPPING_LABEL", -4.5),
+        ("MANUAL", -0.58),
+    ]
+    assert earnings_totals()["labels"] == -4.5
+
+
+def test_a_bad_label_cost_stays_on_the_page_and_ships_nothing(client, discogs):
+    _discogs_order(_unit())
+
+    for bad in ("lots", "-3"):
+        page = client.post(
+            "/discogsordermodelview/ship/1-100",
+            data={"net_sold": "20.00", "label_cost": bad},
+        )
+        assert page.status_code == 200
+        assert "label cost as a number" in page.get_data(as_text=True)
+    assert db.session.query(SalesReceipt).count() == 0
+
+
+def test_the_ship_page_has_a_label_cost_and_the_tracking(client, discogs):
+    order = _discogs_order(_unit())
+    order.shipping_carrier = "USPS"
+    order.tracking_number = "9400"
+    order.tracking_url = "https://tools.usps.com/go/TrackConfirmAction?tLabels=9400"
+    db.session.commit()
+
+    html = client.get("/discogsordermodelview/ship/1-100").get_data(as_text=True)
+
+    assert 'name="label_cost"' in html
+    assert "The buyer paid $5.00 for shipping" in html
+    assert "USPS 9400" in html and "tLabels=9400" in html
 
 
 def test_shipping_needs_a_net_sold_and_ignores_a_cancelled_order(client, discogs):

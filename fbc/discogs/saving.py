@@ -81,6 +81,19 @@ def _when(text):
         return None
 
 
+def update_tracking(order, tracking):
+    """
+    Keep an order's tracking as Discogs has it (its `tracking` object: number,
+    carrier and url). A blank never wipes what's saved.
+    """
+    number = ((tracking or {}).get("number") or "").strip()
+    if not number:
+        return
+    order.tracking_number = number[:40]
+    order.shipping_carrier = ((tracking.get("carrier") or "").strip())[:40] or None
+    order.tracking_url = ((tracking.get("url") or "").strip())[:255] or None
+
+
 def save_discogs_order(data):
     """
     Add or update the DiscogsOrder for one order of Discogs's seller orders
@@ -115,6 +128,7 @@ def save_discogs_order(data):
     order.fee = _money(data.get("fee"))
     order.total = _money(total)
     order.currency = (total.get("currency") or "")[:3] or None
+    update_tracking(order, data.get("tracking"))
     if not order.items:
         for item in data.get("items") or []:
             release = item.get("release") or {}
