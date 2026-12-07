@@ -159,8 +159,8 @@ class CustomModelView(ModelView):
 
     def list_url_came_from(self):
         """
-        The list this view was last opened at in this session, with its
-        filters and page, as a relative URL; the plain list if there is none.
+        The list this view, or a view built on it, was last opened at in this
+        session, with its filters and page, as a relative URL; the plain list if there is none.
 
         Flask-AppBuilder pushes every list and Show page it renders onto a
         short per-session history. get_redirect() isn't used because it
@@ -172,12 +172,18 @@ class CustomModelView(ModelView):
         from urllib.parse import urlsplit
 
         plain = url_for(self.endpoint + ".list")
+        # A page like Ship This is reached by a link to the plain view, even
+        # from a view built on it (Orders to Ship), so those lists count too.
+        lists = {plain}
+        for view in self.appbuilder.baseviews:
+            if isinstance(view, type(self)) and hasattr(view, "list"):
+                lists.add(url_for(view.endpoint + ".list"))
         for url in reversed(session.get("page_history") or []):
             if not isinstance(url, str):
                 continue
             parts = urlsplit(url)
-            if parts.path == plain:
-                return plain + ("?" + parts.query if parts.query else "")
+            if parts.path in lists:
+                return parts.path + ("?" + parts.query if parts.query else "")
         return plain
 
     def back_to_list(self):
