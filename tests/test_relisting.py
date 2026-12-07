@@ -1,5 +1,6 @@
 """Re-listing from the Parked Listings Task, with eBay faked (#208 part B)."""
 
+from home_page import home_html
 import datetime
 import re
 
@@ -253,21 +254,21 @@ def test_the_home_page_suggests_the_queue_only_with_room_over_waiting(client):
     _synced()
     _parked("100", days_ago=9, title="Queued Record")
 
-    html = client.get("/").get_data(as_text=True)
+    html = home_html(client)
 
     assert "Nothing better to list" in html and "Queued Record" in html
 
     # New stock first: a Unit waiting for each of the 250 free insertions.
     for n in range(250):
         _unit("Waiting %d" % n)
-    html = client.get("/").get_data(as_text=True)
+    html = home_html(client)
     assert "Nothing better to list" not in html
 
 
 def test_the_home_page_does_not_suggest_before_the_first_listings_sync(client):
     _parked("100", days_ago=9)
 
-    assert "Nothing better to list" not in client.get("/").get_data(as_text=True)
+    assert "Nothing better to list" not in home_html(client)
 
 
 def test_a_relist_goes_back_to_the_filtered_list_it_was_on(client, monkeypatch):

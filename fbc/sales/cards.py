@@ -6,13 +6,18 @@ and, if a sync fills it, which one. The To do banner above them isn't a card.
 A card's figures are only worked out when the card is shown. Figures that
 several cards use (the all-time numbers) are worked out once per page, through
 Shared, so showing more cards never repeats a query.
+
+The page doesn't work the figures out itself: it draws a placeholder for each
+card, and the browser then asks for the cards' HTML (fbc/sales/index.py,
+`homecards`). Cards whose figures overlap have the same `group` and are asked
+for together, so one request, with one Shared, loads what they share once.
 """
 
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
-import sqlalchemy as sa
 
+from fbc.core import timing
 from fbc.ebay import insertions
 from fbc.sales import other, tasks
 
@@ -31,7 +36,10 @@ class Shared:
 
     def get(self, fn):
         if fn not in self._done:
-            self._done[fn] = fn(self)
+            # Timed on its own, as a card's time includes the shared figures it
+            # was the first to need (see fbc/core/timing.py).
+            with timing.piece("shared_" + fn.__name__.lstrip("_")):
+                self._done[fn] = fn(self)
         return self._done[fn]
 
 
@@ -44,7 +52,9 @@ class Card:
     `sync` (a view endpoint, such as "MyIndexView.syncebaylistings") when
     running it would fill the card; `sync_label` and `sync_why` finish the
     sentence "Run <sync_label> <sync_why>." A card with `hide_when_empty`
-    shows nothing at all instead.
+    shows nothing at all instead. `group` names the request the card is loaded
+    in: cards that read the same heavy figures go in one, so those are loaded
+    once (see `GROUPS`).
     """
 
     key: str
@@ -57,6 +67,7 @@ class Card:
     sync_label: str = ""
     sync_why: str = ""
     hide_when_empty: bool = False
+    group: str = "light"
 
 
 @dataclass(frozen=True)
@@ -79,30 +90,30 @@ class ShownCard:
         return not (self.is_empty and self.card.hide_when_empty)
 
 
-def marketplace_sales():
+def marketplace_sales(receipts=None):
     """
     [{"name", "receipts", "gross", "net", "no_order"}] for eBay, Discogs and
     receipts with no order (no_order is True for that one), from the Sales
     Receipts, except Other Items' (see other.sales). Discogs's net is its total less
     its fee unless corrected by hand: its API has no payment processing fee.
+    `receipts` is every Sales Receipt with its orders (reports.all_receipts);
+    it is loaded when not given.
     """
     from fbc import db
     from fbc.models import other as other_models
-    from fbc.models.sales import SalesReceipt
+    from fbc.sales import reports
 
     # eBay and Discogs are always listed, even at zero, so a marketplace
     # with no sales yet is still there. The row for receipts with no order
     # is only listed when there are some.
     rows = {name: [0, 0.0, 0.0] for name in ("eBay", "Discogs", "")}
     # Other Items' sales have a line of their own, so they aren't in these.
-    for receipt in (
-        db.session.query(SalesReceipt)
-        .filter(SalesReceipt.id.notin_(other_models.receipt_ids()))
-        .options(
-            sa.orm.selectinload(SalesReceipt.ebay_orders),
-            sa.orm.selectinload(SalesReceipt.discogs_orders),
-        )
-    ):
+    if receipts is None:
+        receipts = reports.all_receipts()
+    others = {r for (r,) in db.session.execute(other_models.receipt_ids())}
+    for receipt in receipts:
+        if receipt.id in others:
+            continue
         row = rows[receipt.marketplace()]
         row[0] += 1
         row[1] += receipt.sold_price or 0
@@ -132,6 +143,20 @@ def other_sales(shared):
     return other.sales()
 
 
+def loaded_inventory(shared):
+    """The Units and receipt money, loaded once for every card that needs it."""
+    from fbc.sales import finance
+
+    return finance.Inventory()
+
+
+def receipts(shared):
+    """Every Sales Receipt with its orders, loaded once for the cards."""
+    from fbc.sales import reports
+
+    return reports.all_receipts()
+
+
 def inventory(shared):
     """
     The Units and what they sold for, in total, by Purchase Lot and by Storage
@@ -143,7 +168,7 @@ def inventory(shared):
     from fbc.sales import finance
     from fbc.models.inventory import PurchaseLot, StorageBox
 
-    inv = finance.Inventory()
+    inv = shared.get(loaded_inventory)
     units = inv.units
     # sold=False, like filter_by(sold=False), leaves out NULL as well as True.
     stock_total = sum(1 for u in units if u.sold is False)
@@ -342,11 +367,15 @@ def _stock_figures(shared):
 def _ytd_figures(shared):
     from fbc.sales import reports
 
-    return {"ytd": reports.year_to_date()}
+    return {
+        "ytd": reports.year_to_date(
+            inv=shared.get(loaded_inventory), receipts=shared.get(receipts)
+        )
+    }
 
 
 def _marketplace_figures(shared):
-    return {"marketplace_sales": marketplace_sales()}
+    return {"marketplace_sales": marketplace_sales(shared.get(receipts))}
 
 
 def _profit_breakeven_figures(shared):
@@ -377,25 +406,28 @@ CARDS = [
             " this month has used"
         ),
     ),
-    Card("stock", "Stock", "home/stock.html", _stock_figures),
+    Card("stock", "Stock", "home/stock.html", _stock_figures, group="units"),
     Card(
         "ytd",
         "Year to date",
         "home/ytd.html",
         _ytd_figures,
         subtitle=lambda f: f["ytd"]["start"].year,
+        group="receipts",
     ),
     Card(
         "marketplace_sales",
         "All time: Sales by marketplace",
         "home/marketplace_sales.html",
         _marketplace_figures,
+        group="receipts",
     ),
     Card(
         "profit_breakeven",
         "All Time: Profit & Breakeven",
         "home/profit_breakeven.html",
         _profit_breakeven_figures,
+        group="units",
     ),
     Card(
         "other_items",
@@ -409,8 +441,16 @@ CARDS = [
         sync_why="to see what Other Items have sold",
         hide_when_empty=True,
     ),
-    Card("money", "Money", "home/money.html", _money_figures),
+    Card("money", "Money", "home/money.html", _money_figures, group="units"),
 ]
+
+# The requests the page makes, by the `group` of the cards in each. Stock,
+# Profit & Breakeven and Money read the Units (`inventory`); Year to date and
+# Sales by marketplace read the Sales Receipts (`receipts`); Listings and Other
+# Items are cheap. Year to date also loads the Units, as its own request has no
+# Shared in common with the first: that costs one more load of them, side by
+# side, and keeps a slow card from holding up the rest.
+GROUPS = ("units", "receipts", "light")
 
 
 BY_KEY = {card.key: card for card in CARDS}
@@ -419,4 +459,8 @@ BY_KEY = {card.key: card for card in CARDS}
 def figures_for(cards, shared=None):
     """The cards, each with its figures worked out, in the order given."""
     shared = shared or Shared()
-    return [ShownCard(card, card.figures(shared)) for card in cards]
+    shown = []
+    for card in cards:
+        with timing.piece("card_" + card.key):
+            shown.append(ShownCard(card, card.figures(shared)))
+    return shown

@@ -23,7 +23,7 @@ Discogs listing, press Add Photos in Edit Details, then either drag a picture
 from this page onto it, or download them all and drag the files from a folder:</p>
 <p>
   {% if pictures %}
-  <a class="btn btn-primary" href="{{ url_for('UnitPicturesView.zip', pk=unit.id) }}">Download all (zip)</a>
+  <a class="btn btn-primary" data-no-busy href="{{ url_for('UnitPicturesView.zip', pk=unit.id) }}">Download all (zip)</a>
   {% else %}
   <button class="btn btn-primary" disabled>Download all (zip)</button>
   {% endif %}

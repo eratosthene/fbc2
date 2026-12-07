@@ -58,7 +58,7 @@
   </div>
   {% endif %}
 
-  {# The cards, in the order the view gives. A card's piece reads its figures as `f`. #}
+  {# The cards, in the order the view gives. Each one's piece reads its figures as `f` (home/card_content.html). #}
   <div class="clearfix home-toolbar">
     {% if customize %}
     <span class="pull-right">
@@ -77,30 +77,26 @@
   <div id="home-cards"{% if customize %} class="customizing"
     data-order-url="{{ url_for('MyIndexView.layoutorder') }}"
     data-csrf="{{ csrf_token() if csrf_token is defined else '' }}"{% endif %}>
-  {% for shown in cards if shown.visible %}
-  <div class="home-card" id="card-{{ shown.card.key }}" data-key="{{ shown.card.key }}">
+  {# Each card is a placeholder; static/js/home-cards.js fills it from /homecards. #}
+  {% for card in cards %}
+  <div class="home-card home-card-loading" id="card-{{ card.key }}" data-key="{{ card.key }}" data-group="{{ card.group }}">
     {% if customize %}
     <div class="pull-right home-card-tools">
       <button type="button" class="btn btn-xs btn-default home-hide"
-        data-url="{{ url_for('MyIndexView.layouthide', key=shown.card.key) }}">Hide</button>
+        data-url="{{ url_for('MyIndexView.layouthide', key=card.key) }}">Hide</button>
     </div>
     <span class="home-handle glyphicon glyphicon-move" title="Drag to move" aria-label="Drag to move"></span>
     {% endif %}
-    <h2>{{ shown.card.title }}{% if shown.subtitle %}: {{ shown.subtitle }}{% endif %}</h2>
-    {% if shown.is_empty %}
-    <p>
-      No data yet.
-      {% if shown.card.sync %}
-      Run <a href="{{ url_for(shown.card.sync) }}">{{ shown.card.sync_label }}</a>
-      {{ shown.card.sync_why }}.
-      {% endif %}
-    </p>
-    {% else %}
-    {% with f = shown.figures %}{% include shown.card.template %}{% endwith %}
-    {% endif %}
+    <div class="home-card-content">
+      <h2>{{ card.title }}</h2>
+      <p class="text-muted home-card-status">Loading&hellip;</p>
+      <noscript><p>Turn on JavaScript to see this card.</p></noscript>
+    </div>
   </div>
   {% endfor %}
   </div>
+  <script src="{{ url_for('static', filename='js/home-cards.js') }}"
+    data-url="{{ url_for('MyIndexView.homecards') }}"></script>
   {% if customize %}
   <div class="well well-sm" id="home-hidden">
     <strong>Hidden cards</strong>

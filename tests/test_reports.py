@@ -2,6 +2,7 @@ import datetime
 
 import pytest
 from auth import signed_in_client
+from home_page import home_html
 
 from fbc import db
 from fbc.models.expenses import Expense
@@ -811,7 +812,7 @@ def test_chart_pages_and_home_summary_render(app):
         assert b"Cumulative cash position" in client.get("/profitandloss/").data
         assert client.get("/static/js/chart.umd.js").status_code == 200
         assert client.get("/static/js/report-charts.js").status_code == 200
-        home = client.get("/").get_data(as_text=True)
+        home = home_html(client)
         assert "Year to date" in home and "$34.00" in home
         assert "/profitandloss/" in home and "/suppliesreport/" in home
 

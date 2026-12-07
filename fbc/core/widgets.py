@@ -1,5 +1,6 @@
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
-from flask_appbuilder.widgets import ListWidget
+from flask_appbuilder.widgets import FormWidget, ListWidget, SearchWidget
+from markupsafe import Markup
 from fbc.core import localtime
 from wtforms.fields import DateTimeLocalField as WTFDateTimeLocalField
 from wtforms.widgets import DateTimeLocalInput, TextArea
@@ -100,3 +101,70 @@ class EbayOrderListWidget(ListWidget):
 
 class EbayDraftListWidget(ListWidget):
     template = "widgets/e_d_list.html"
+
+
+class LazySearchWidget(SearchWidget):
+    """
+    Flask-AppBuilder's search form, with the options of its dropdowns left
+    out until a filter on one is added.
+
+    The stock widget renders every field up front, so a list's search drew
+    every eBay listing, Discogs release and Artist (and ran a query for each)
+    on every page view, however often the search was used. A column named in
+    `lazy` (column -> URL of the view's searchoptions) gets an empty select
+    instead; static/js/lazy-search.js fills it from that URL when its filter
+    row appears. The values of filters already applied are kept as options, so
+    the page still opens with them selected.
+    """
+
+    def __call__(self, **kwargs):
+        lazy = self.template_args.get("lazy") or {}
+        active = {}
+        for column, _op, value in self.filters.get_filters_values_tojson():
+            active.setdefault(column, []).extend(
+                value if isinstance(value, list) else [value]
+            )
+        label_columns = {}
+        form_fields = {}
+        search_filters = {}
+        dict_filters = self.filters.get_search_filters()
+        form = self.template_args["form"]
+        for col in self.template_args["include_cols"]:
+            label_columns[col] = str(form[col].label.text)
+            if col in lazy:
+                form_fields[col] = lazy_select(
+                    form[col], lazy[col], active.get(col, [])
+                )
+            else:
+                form_fields[col] = form[col]()
+            search_filters[col] = [str(flt.name) for flt in dict_filters[col]]
+        kwargs["label_columns"] = label_columns
+        kwargs["form_fields"] = form_fields
+        kwargs["search_filters"] = search_filters
+        kwargs["active_filters"] = self.filters.get_filters_values_tojson()
+        # Past SearchWidget, which would render every field again.
+        return FormWidget.__call__(self, **kwargs)
+
+
+def lazy_select(field, url, selected):
+    """
+    The <select> `field` would draw, with no options but `selected` values (so
+    a filter being applied keeps its choice) and the URL to fill it from.
+    """
+    options = "".join(
+        Markup('<option value="{}" selected>{}</option>').format(value, value)
+        for value in selected
+    )
+    return Markup(
+        '<select class="my_select2 form-control" data-placeholder="Select Value"'
+        ' id="{id}" name="{id}"{multiple} data-lazy-options="{url}">{options}</select>'
+    ).format(
+        id=field.id,
+        multiple=Markup(' multiple="true"') if _many(field) else "",
+        url=url,
+        options=Markup(options),
+    )
+
+
+def _many(field):
+    return type(field).__name__.endswith("MultipleField")

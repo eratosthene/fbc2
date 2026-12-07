@@ -1,9 +1,11 @@
 import datetime
 
 from auth import signed_in_client
+from home_page import home_html
 import pytest
 
 from fbc import db
+from fbc.sales import cards
 from fbc.sales.index import MyIndexView
 from fbc.models.expenses import Expense
 from fbc.models.inventory import PurchaseLot, StorageBox, Unit
@@ -53,7 +55,8 @@ def _unit(lot, box=None, sold=False, sales_receipt=None, name="Unit"):
 def _flat(kwargs):
     """The render's kwargs with every shown card's figures merged in."""
     flat = {k: v for k, v in kwargs.items() if k != "cards"}
-    for shown in kwargs["cards"]:
+    # The page gives bare Cards: the figures come from the /homecards request.
+    for shown in cards.figures_for(kwargs["cards"]):
         flat.update(shown.figures)
     return flat
 
@@ -314,7 +317,7 @@ def test_index_asks_to_reorder_supplies_running_low(app):
     db.session.commit()
 
     with signed_in_client(app) as client:
-        html = client.get("/").get_data(as_text=True)
+        html = home_html(client)
 
     assert "Time to reorder" in html
     assert "LP Mailers</a> (3 left)" in html
@@ -327,7 +330,7 @@ def test_index_has_no_reorder_banner_when_supplies_are_stocked(app):
     db.session.commit()
 
     with signed_in_client(app) as client:
-        html = client.get("/").get_data(as_text=True)
+        html = home_html(client)
 
     assert "Time to reorder" not in html
 
@@ -362,7 +365,7 @@ def test_index_takes_expenses_off_the_net_profit_by_category(app):
     assert captured["total_net_profit"] == 63.5
 
     with signed_in_client(app) as client:
-        html = client.get("/").get_data(as_text=True)
+        html = home_html(client)
     assert "Other expenses: <strong>$16.50</strong>" in html
     assert "Advertising (line 8)" in html
 
@@ -405,7 +408,7 @@ def test_index_shows_units_sold_and_stock_beside_each_lot_and_box(app):
     _unit(lot, box=box, sold=True, sales_receipt=_receipt(50.0, 45.0), name="Sold")
 
     with signed_in_client(app) as client:
-        page = client.get("/").get_data(as_text=True)
+        page = home_html(client)
 
     assert "<th>Units Sold</th>" in page
     for name in ("Crate Find", "Back Shelf"):
@@ -422,7 +425,7 @@ def test_index_groups_its_alerts_above_the_listings(app):
     _unit(lot)
 
     with signed_in_client(app) as client:
-        page = client.get("/").get_data(as_text=True)
+        page = home_html(client)
 
     assert page.index("Time to reorder") < page.index("<h2>Listings</h2>")
     assert page.index("<h2>Listings</h2>") < page.index("<h2>Stock</h2>")

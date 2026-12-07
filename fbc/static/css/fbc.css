@@ -20,6 +20,11 @@ h6 { font-size: 10.2px; margin-top: 8.5px; margin-bottom: 8.5px; }
 .customizing .home-card { border: 1px dashed #bbb; border-radius: 4px; padding: 0 10px 10px; margin-bottom: 10px; }
 .home-handle { float: left; margin: 20px 8px 0 0; cursor: grab; color: #777; font-size: 18px; touch-action: none; }
 .home-card-tools { margin-top: 18px; }
+/* A card waiting for its figures (static/js/home-cards.js): tall enough that
+   the cards below don't jump much when it fills. */
+.home-card-loading { min-height: 120px; }
+.home-card-loading .home-card-status { margin-top: 8px; }
+.home-card-failed .home-card-status .btn { margin-top: 8px; }
 .home-hidden-card { margin: 6px 0; }
 .sortable-ghost { opacity: 0.4; }
 
@@ -60,6 +65,9 @@ h6 { font-size: 10.2px; margin-top: 8.5px; margin-bottom: 8.5px; }
   background: #2a9fd6; text-align: center; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 #fbc-update button { width: 100%; padding: 10px; border: 0; background: transparent;
   color: #fff; font-size: 16px; font-weight: bold; }
+/* While it shows, the page has room under it, and the Ship bar sits above it. */
+html.fbc-update-shown body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+html.fbc-update-shown .ship-actions { bottom: calc(64px + env(safe-area-inset-bottom)); }
 
 /* Add and Edit forms, on a phone. Flask-AppBuilder puts them in a table, and
    Bootstrap's .table-responsive makes each cell white-space: nowrap below 768px,
@@ -142,4 +150,77 @@ h6 { font-size: 10.2px; margin-top: 8.5px; margin-bottom: 8.5px; }
      one can't hit the other. */
   td.row-actions .btn-group { display: flex; flex-wrap: wrap; gap: 12px 8px; width: 100px; margin: 0 auto; }
   td.row-actions .btn-group > .btn { min-width: 44px; min-height: 44px; padding: 10px; float: none; border-radius: 4px; }
+}
+
+/* A tap shows (#314). Buttons and the links that act like them dip a little
+   when pressed; plain links in a line of text just fade. busy.js adds the
+   iPhone's touch listener without which :active never shows. */
+html { -webkit-tap-highlight-color: rgba(42, 159, 214, 0.25); }
+a:active, .btn:active, button:active { opacity: 0.6; }
+.btn, .todo-list a.todo-task, .typeahead-main, td.row-actions .btn {
+  transition: transform 0.08s ease, opacity 0.08s ease;
+}
+.btn:active, .todo-list a.todo-task:active, .typeahead-main:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .todo-list a.todo-task, .typeahead-main { transition: none; }
+  .btn:active, .todo-list a.todo-task:active, .typeahead-main:active { transform: none; }
+}
+
+/* While the next page loads: a bar that creeps across the top, and the page
+   dimmed. Both wait 150 ms, so a quick page doesn't flash them. */
+html.fbc-busy::before {
+  content: "";
+  position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 3000;
+  background: #2a9fd6;
+  animation: fbc-busy-bar 12s cubic-bezier(0.1, 0.6, 0.3, 1) 0.15s forwards;
+}
+html.fbc-busy body > .container {
+  opacity: 0.55; transition: opacity 0.2s ease 0.15s; pointer-events: none;
+}
+@keyframes fbc-busy-bar { to { width: 92%; } }
+
+/* The orders lists, on a phone (#314): the title, the price and the button
+   (Ship This, or the Sales Receipt it made), which used to be the last of
+   seven columns, off the right edge. The other columns are still there on a
+   computer, and the Columns button works as before. */
+@media screen and (max-width: 767px) {
+  table.orders-table [data-col="created_time"], table.orders-table [data-col="fmt_url"],
+  table.orders-table [data-col="buyer"], table.orders-table [data-col="fmt_tracking"],
+  table.orders-table [data-col="status"], table.orders-table [data-col="fmt_fee"] { display: none; }
+  div.table-responsive > table.orders-table > tbody > tr > td[data-col] { white-space: normal; }
+  table.orders-table td[data-col="links"] .btn { min-height: 44px; min-width: 44px; padding: 10px 12px; }
+  /* One icon above the next, and tighter cells, so the button is not pushed
+     off the right edge. */
+  div.table-responsive > table.orders-table > tbody > tr > td { padding: 6px 4px; }
+  table.orders-table td.row-actions .btn-group { width: 44px; }
+}
+
+/* The Ship This pages. The tables size to what is in them on a computer. On a
+   phone each row of a .table-stack becomes a card with its labels (data-label),
+   the buttons and fields are big enough to tap (16px stops iPhone Safari
+   zooming into a field), and Ship stays at the bottom of the screen. */
+.ship-table { width: auto; }
+.ship-small { width: 6em; }
+.ship-net-sold { max-width: 200px; }
+.ship-actions .btn { margin-right: 6px; }
+@media screen and (max-width: 767px) {
+  table.table-stack, table.table-stack > tbody, table.table-stack > tbody > tr,
+  table.table-stack > tbody > tr > td { display: block; width: 100%; }
+  table.table-stack > tbody > tr.stack-head { display: none; }
+  table.table-stack > tbody > tr { border: 1px solid #444; border-radius: 4px; margin-bottom: 8px; padding: 4px 0; }
+  table.table-stack > tbody > tr > td { border: 0; padding: 4px 10px; text-align: left; }
+  table.table-stack > tbody > tr > td[data-label]::before { content: attr(data-label) ": "; font-weight: bold; color: #999; }
+  table.table-stack > tbody > tr > td:empty { display: none; }
+  .ship-page .btn { min-height: 44px; padding: 10px 14px; }
+  .ship-page input.form-control, .ship-page select.form-control { min-height: 44px; font-size: 16px; }
+  .ship-page .ship-small { width: 8em; }
+  .ship-page .ship-net-sold { max-width: none; }
+  .ship-page .checkbox label { padding: 8px 0 8px 20px; }
+  .ship-page .checkbox input[type="checkbox"] { width: 20px; height: 20px; margin-left: -24px; }
+  /* The theme's page colour, so the bar covers what scrolls under it. */
+  .ship-actions { position: sticky; bottom: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 10px 0; background: #060606; border-top: 1px solid #444; }
+  .ship-actions .btn { flex: 1 1 40%; margin: 0; }
+  .ship-actions-stacked { position: static; border-top: 0; }
+  .ship-actions-stacked .btn { flex: 1 1 100%; }
 }

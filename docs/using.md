@@ -38,6 +38,8 @@ Some columns sort by something other than what they show:
 - Artists, Genres and Styles list several names, so they sort by the first one
   alphabetically (a Unit's Artists too). An Artist counts as its sort name when it has one, as the
   list shows it. On the Units Rebox list, Genres and Styles are the Release's.
+- Grades on the Units list sorts by the text it shows, so `NM/VG+/None` comes
+  before `NM/VG+/VG`.
 - A price or amount sorts as a number, so $9.00 comes before $10.00. An
   Expense's Category and a Supply Use's For sort by the stored name, not the
   label.
@@ -69,6 +71,12 @@ cards, in this order:
   from everything else here.
 - **Money**: supply cost and other expenses, with Expense Details to open.
 
+The page draws at once with the alerts, and each card says "Loading..." until
+its figures come in, a moment later: the cards fill in as they arrive, not all
+together. If one can't be loaded (the connection dropped, or the server had an
+error) it says "Couldn't load, tap to retry"; tap it to ask again. Other items
+leaves the page again if nothing has sold.
+
 Every page has the shop's name in small type at the bottom.
 
 ### Customizing the home page
@@ -88,10 +96,11 @@ the default order), even if they have customized. A card that has no data yet
 still shows, saying so.
 
 Changing the layout needs four permissions on `MyIndexView`
-(`can_layoutorder`, `can_layouthide`, `can_layoutshow`, `can_layoutreset`).
-Admin gets them the first time the app starts after the update; give them to
-any other role that uses the home page, or its Customize button will fail
-with a message.
+(`can_layoutorder`, `can_layouthide`, `can_layoutshow`, `can_layoutreset`),
+and filling the cards needs a fifth, `can_homecards`. Admin gets them the first
+time the app starts after the update; give them to any other role that uses the
+home page, or its Customize button will fail with a message and its cards will
+say "Couldn't load".
 
 ### Dates and times
 
@@ -287,6 +296,10 @@ A Unit has a grade and a note for each of its parts, and Extras:
 - **Dust Jacket Grade** and **Dust Jacket Note**: the paper or plastic sleeve
   that holds the disc inside the record sleeve. Leave them blank when there
   isn't one. eBay calls its grade Inlay Condition.
+
+The Units list shows the three grades in one Grades column, record, sleeve and
+dust jacket, like `VG+/VG/None`. A grade that isn't set shows as `None`.
+
 - **Extras**: anything else that comes with it.
 
 A grade is the short Goldmine abbreviation (`VG+`, `NM or M-`). A note is a
@@ -975,8 +988,11 @@ its first, so Sync the orders again if Ship This says eBay has more. When
 it can't tell which Units an order sold, it says why and links to adding
 the Sales Receipt by hand.
 
-The order list has a Ship This link for each order not shipped yet, and a
-link to its Sales Receipt once it is. The Title shows every item on an order
+The order list has a Ship This button for each order not shipped yet, and a
+button to its Sales Receipt once it is. On a phone the order lists (eBay and
+Discogs, and Orders to Ship) show only the Title, the price and that button, so
+Ship This is on screen without swiping; the other columns are still there on a
+computer. The Title shows every item on an order
 of several. When the buyer has other orders without a Sales Receipt from the
 same week, Ship This lists them; tick the ones going in the package.
 They get one Sales Receipt, dated the first order, with every order's
@@ -987,6 +1003,12 @@ for the package. Ship This shows what the buyer paid for shipping, what the
 label cost, and how much to refund on one of the orders on eBay to pass on
 the saving. Reload the page once it's refunded, so the refund is in the
 earnings.
+
+On a phone the Ship This pages (eBay, Discogs and Other Item) show each order,
+Unit and supply as a small card with its labels instead of a wide table.
+Buttons and fields are bigger, Net Sold and the counts bring up a number
+keypad, and **Ship** and **Cancel** stay at the bottom of the screen, so
+Ship is always in reach however long the page is.
 
 ### Ship This for a Discogs order
 
@@ -1407,8 +1429,9 @@ full screen, without the browser's address bar. It is the same site, so
 it needs the address to be HTTPS (the live address is). What it saves on the
 phone is under [What stays on the phone](#what-stays-on-the-phone).
 
-- **iPhone** (Safari): open the site, tap Share, then Add to Home Screen. It
-  has to be Safari; other iPhone browsers can't add it.
+- **iPhone** (Safari or Chrome): open the site, tap Share, then Add to Home
+  Screen. In Chrome the Share button is in the address bar, and it needs
+  iOS 16.4 or later. Chrome is checked to work; other iPhone browsers aren't.
 - **Android** (Chrome): open the site, tap the menu (three dots), then Install
   app (or Add to Home screen).
 
@@ -1443,6 +1466,16 @@ you're ready.
   you out until they are sent, so none is lost. A phone whose sign-in simply
   runs out keeps its saved data until you sign in again or sign out, because
   a waiting sale must still be sent.
+
+### Taps and waiting
+
+A button, and the links that work like one, dip a little when you press them,
+so you can tell the tap landed. After a tap on a link or a form's button, a
+thin blue bar creeps across the top and the page dims until the next page
+arrives. A quick page doesn't show either. Pressing a form's button again
+while it is still sending does nothing, so a slow Ship This can't be sent
+twice. If a page never answers, the bar and dimming go away after 15 seconds
+and you can press again.
 
 ### Add and Edit forms on a phone
 

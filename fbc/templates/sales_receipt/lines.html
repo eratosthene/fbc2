@@ -4,7 +4,7 @@
 {% macro lines_table(lines, total_label=None, total=None) %}
 {# Lines from several orders (a combined shipment) say which each came from. #}
 {% set orders = lines|map(attribute="ebay_order_id")|select|unique|list %}
-<table class="table table-bordered table-condensed" style="width: auto">
+<table class="table table-bordered table-condensed ship-table">
   {% for line in lines %}
   <tr>
     <td{% if line.kind == "FEE" %} style="padding-left: 2em"{% endif %}>{{ line.label }}</td>

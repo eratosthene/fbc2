@@ -1,9 +1,19 @@
 import logging
 
-from flask import flash, g, jsonify, redirect, request, url_for
+from flask import (
+    flash,
+    g,
+    jsonify,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_appbuilder import IndexView, has_access
 from flask_appbuilder.views import expose
 
+from fbc.core import timing
 from fbc.sales import cards, layout, tasks
 from fbc.sync import jobs, state
 from fbc.ebay import insertions
@@ -19,9 +29,13 @@ def banner_figures(shared):
     """
     from fbc.models.supplies import Supply
 
+    with timing.piece("low_supplies"):
+        low_supplies = Supply.low_list()
+    with timing.piece("task_counts"):
+        task_counts = tasks.counts()
     return {
-        "low_supplies": Supply.low_list(),
-        "tasks": tasks.counts(),
+        "low_supplies": low_supplies,
+        "tasks": task_counts,
         "listings": shared.get(cards.listing_summary),
     }
 
@@ -38,10 +52,27 @@ def home_context(shown_cards=None, user_id=None):
     context = banner_figures(shared)
     hidden = []
     if shown_cards is None:
-        arranged = layout.for_user(user_id)
+        with timing.piece("layout"):
+            arranged = layout.for_user(user_id)
         shown_cards, hidden = arranged.visible, arranged.hidden_cards
     context["cards"] = cards.figures_for(shown_cards, shared)
     context["hidden_cards"] = hidden
+    return context
+
+
+def page_context(user_id=None):
+    """
+    What the home page's own request renders: the banner's figures and the
+    cards to show, in the user's order, as bare Cards with no figures worked
+    out (the browser asks for each one's HTML after the page draws; see
+    `MyIndexView.homecards`), and `hidden_cards`.
+    """
+    shared = cards.Shared()
+    context = banner_figures(shared)
+    with timing.piece("layout"):
+        arranged = layout.for_user(user_id)
+    context["cards"] = arranged.visible
+    context["hidden_cards"] = arranged.hidden_cards
     return context
 
 
@@ -56,6 +87,16 @@ def home_totals():
     for shown in context["cards"]:
         totals.update(shown.figures)
     return totals
+
+
+def _note_row_counts():
+    """How big the data is, to read the timings against (fbc/core/timing.py)."""
+    from fbc import db
+    from fbc.models.inventory import Unit
+    from fbc.models.sales import SalesReceipt
+
+    timing.note("units", db.session.query(Unit).count())
+    timing.note("sales_receipts", db.session.query(SalesReceipt).count())
 
 
 def _user_id():
@@ -76,13 +117,34 @@ class MyIndexView(IndexView):
     @has_access
     def index(self):
         self.update_redirect()
-        context = home_context(user_id=_user_id())
+        context = page_context(user_id=_user_id())
+        if timing.enabled():
+            _note_row_counts()
         return self.render_template(
             self.index_template,
             appbuilder=self.appbuilder,
             customize=request.args.get("customize") == "1",
             **context,
         )
+
+    @expose("/homecards")
+    @has_access
+    def homecards(self):
+        """
+        The HTML of the cards in `?cards=key,key`, for the page's script to put
+        in the placeholders. The keys are one group's (cards.GROUPS), so they
+        share one Shared. Each card is a `div data-card=key`, with
+        data-visible="0" when it should leave the page (hide_when_empty).
+        Never cached: the figures change with every sync.
+        """
+        keys = list(dict.fromkeys(request.args.get("cards", "").split(",")))
+        if not keys or any(key not in cards.BY_KEY for key in keys):
+            return "Not a card.", 400
+        timing.note("cards", ",".join(keys))
+        shown = cards.figures_for([cards.BY_KEY[key] for key in keys], cards.Shared())
+        response = make_response(render_template("home/fragment.html", shown=shown))
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     def _change_layout(self, change):
         """
