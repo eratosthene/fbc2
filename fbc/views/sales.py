@@ -599,6 +599,7 @@ class EbayOrderModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelView):
             return self.render_template(
                 "ebay_order/make_other.html",
                 title="Ship This",
+                back_url=self.list_url_came_from(),
                 order=order,
                 candidates=candidates,
             )
@@ -716,6 +717,7 @@ class EbayOrderModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelView):
         return self.render_template(
             "ebay_order/ship.html",
             title="Ship This",
+            back_url=self.list_url_came_from(),
             order=order,
             orders=orders,
             others=others,
@@ -790,6 +792,7 @@ class EbayOrderModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelView):
         return self.render_template(
             "ebay_order/ship_other.html",
             title="Ship This",
+            back_url=self.list_url_came_from(),
             order=order,
             items=items,
             earnings=earnings,

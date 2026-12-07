@@ -157,7 +157,7 @@ class CustomModelView(ModelView):
     add_template = "crud/add.html"
     show_template = "crud/show.html"
 
-    def list_url_came_from(self):
+    def list_url_came_from(self, kind=None, fallback=None):
         """
         The list this view, or a view built on it, was last opened at in this
         session, with its filters and page, as a relative URL; the plain list if there is none.
@@ -166,18 +166,21 @@ class CustomModelView(ModelView):
         short per-session history. get_redirect() isn't used because it
         returns the entry below the newest, which is the list only for one
         Show page: with Show open in two tabs it is the other Show. So this
-        looks back through the history for this view's own list. Only the
+        looks back through the history for this view's own list (`kind`, if
+        given, is a view class whose lists count instead, and `fallback` the
+        endpoint of the list to use when there is none). Only the
         path and query are kept, so it can never leave the site.
         """
         from urllib.parse import urlsplit
 
-        plain = url_for(self.endpoint + ".list")
+        kind = kind or type(self)
+        plain = url_for((fallback or self.endpoint) + ".list")
         # A page like Ship This is reached by a link to the plain view, even
         # from a view built on it (Orders to Ship), so those lists count too.
         lists = {plain}
-        for view in self.appbuilder.baseviews:
-            if isinstance(view, type(self)) and hasattr(view, "list"):
-                lists.add(url_for(view.endpoint + ".list"))
+        for other in self.appbuilder.baseviews:
+            if isinstance(other, kind) and hasattr(other, "list"):
+                lists.add(url_for(other.endpoint + ".list"))
         for url in reversed(session.get("page_history") or []):
             if not isinstance(url, str):
                 continue

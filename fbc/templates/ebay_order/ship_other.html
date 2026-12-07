@@ -69,7 +69,7 @@ item, then try again.</div>
   Item sold with it and takes the supplies used out of stock.</p>
   <div class="ship-actions">
     <button name="action" value="ship" class="btn btn-primary" {% if missing_items %}disabled{% endif %}>Ship</button>
-    <a href="{{ url_for('EbayOrderModelView.list') }}" class="btn btn-default">Cancel</a>
+    <a href="{{ back_url }}" class="btn btn-default">Cancel</a>
   </div>
 </form>
 </div>
