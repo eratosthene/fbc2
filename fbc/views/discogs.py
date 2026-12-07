@@ -375,8 +375,8 @@ class DiscogsOrderModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelVie
     view_note = (
         "Discogs's API gives an order's total and its selling fee but not its"
         " payment processing fee or the label cost, so a Discogs sale's Net"
-        " Sold is the total less its fee until you correct it on its Sales"
-        " Receipt."
+        " Sold is the total less its fee until you enter the label cost on"
+        " Ship This or correct it on its Sales Receipt."
     )
     datamodel = SQLAInterface(DiscogsOrder)
     base_permissions = [
@@ -396,6 +396,7 @@ class DiscogsOrderModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelVie
         "fmt_title",
         "buyer",
         "status",
+        "fmt_tracking",
         "fmt_total",
         "fmt_fee",
         "links",
@@ -404,6 +405,7 @@ class DiscogsOrderModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelVie
         "order_id",
         "buyer",
         "status",
+        "tracking_number",
         "total",
         "fee",
         "created_time",
@@ -418,12 +420,14 @@ class DiscogsOrderModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelVie
         "fmt_title",
         "fmt_shipping",
         "shipping_method",
+        "fmt_tracking",
         "fmt_fee",
         "fmt_total",
         "fmt_url",
     ]
     label_columns = {
         "fmt_url": "Order Id",
+        "fmt_tracking": "Tracking",
         "fmt_title": "Title",
         "fmt_total": "Total",
         "fmt_fee": "Discogs Fee",
@@ -477,6 +481,18 @@ class DiscogsOrderModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelVie
         lines, earned = discogs_earnings(order)
         if values is not None:
             problems = []
+            label_cost = None
+            text = values.get("label_cost", "").strip().lstrip("$")
+            if text:
+                try:
+                    label_cost = float(text)
+                    if label_cost < 0:
+                        raise ValueError
+                except ValueError:
+                    label_cost = None
+                    problems.append("Enter the label cost as a number of dollars.")
+            # Redrawn with the label, so a page with a problem still shows it.
+            lines, earned = discogs_earnings(order, label_cost)
             try:
                 net_sold = float(values.get("net_sold", "").strip().lstrip("$"))
             except ValueError:
@@ -500,7 +516,8 @@ class DiscogsOrderModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelVie
                 for line in receipt.lines:
                     if line.kind == "MANUAL":
                         flash(
-                            "Net Sold differs from Discogs's total less its fee by "
+                            "Net Sold differs from the earnings lines (Discogs's total less"
+                            " its fee and the label) by "
                             + line.fmt_amount()
                             + ", so the Sales Receipt keeps that as a manual"
                             " adjustment.",
