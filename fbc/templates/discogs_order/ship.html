@@ -119,7 +119,7 @@ is saved as a manual adjustment line.</div>
       }
       var margin = paid - cost;
       note.textContent = "Optional. The buyer paid $" + paid.toFixed(2) + " for shipping" +
-        (label.value.trim() ? ": $" + Math.abs(margin).toFixed(2) + (margin >= 0 ? " over" : " short") + " of the label." : ".");
+        (label.value.trim() ? ": $" + Math.abs(margin).toFixed(2) + (margin >= 0 ? " over the label." : " short of the label.") : ".");
     }
     label.addEventListener("input", update);
   })();

@@ -516,7 +516,8 @@ class DiscogsOrderModelView(SyncedViewMixin, ArchivableViewMixin, CustomModelVie
                 for line in receipt.lines:
                     if line.kind == "MANUAL":
                         flash(
-                            "Net Sold differs from Discogs's total less its fee by "
+                            "Net Sold differs from the earnings lines (Discogs's total less"
+                            " its fee and the label) by "
                             + line.fmt_amount()
                             + ", so the Sales Receipt keeps that as a manual"
                             " adjustment.",
