@@ -98,6 +98,7 @@ class SupplyUseModelView(CustomModelView):
         "unit",
     ]
     show_columns = list_columns
+    search_remote_columns = ("sales_receipt", "unit")
     search_columns = ["date", "supply", "count", "kind", "sales_receipt", "unit"]
     label_columns = {
         "count": "Uses",

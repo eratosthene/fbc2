@@ -24,6 +24,17 @@ or order id; for Discogs Releases, the release id). Where the id is a plain
 number, "Matches id" is the first choice, and it takes a single id (`42`), a
 range (`100-200`) or a mix (`5, 100-200`).
 
+## Dropdowns in a list's Search
+
+A Search dropdown on a big table (Artists, Genres, Styles, Discogs Releases and
+Instances, eBay Listings, Units, Sales Receipts, eBay and Discogs orders) is a
+box you type into. Add the filter, click the box and the first 50 choices show;
+scroll for more, or type part of a name (capitals don't matter) to narrow them. A filter already in the address still opens
+with its name. The lists of the big tables are kept for up to a minute, so a
+brand-new Artist, Release or Listing can take up to a minute to turn up in
+them. Small ones (Purchase Lots, Storage Boxes, Folders and the like) still
+list every choice at once.
+
 ## Sorting a list
 
 Click a column heading to sort by it, and again to reverse. A row with

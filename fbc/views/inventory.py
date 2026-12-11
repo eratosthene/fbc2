@@ -176,6 +176,8 @@ class UnitModelBaseView(ArchivableViewMixin, CustomModelView):
     }
     # The Artist dropdown lists every Artist: loaded when its filter is added.
     search_lazy_columns = ("artist",)
+    # ... and, with the other big tables, is typed into rather than listed.
+    search_remote_columns = ("artist", "discogs_release", "ebay_listing")
     search_form_extra_fields = {
         "has_pictures": SelectField(
             "Has Pictures", choices=[("y", "Yes"), ("n", "No")]
