@@ -52,6 +52,8 @@ class DiscogsReleaseModelBaseView(SyncedViewMixin, CustomModelView):
     synced_by = [DISCOGS]
     datamodel = SQLAInterface(DiscogsRelease)
     base_order = ("date_added", "desc")
+    # Search dropdowns on big tables: typed into, not listed (see CustomModelView).
+    search_remote_columns = ("artists", "genres", "styles", "discogs_instances")
     list_widget = DiscogsReleaseListWidget
     related_views = [UnitModelView]
     list_columns = [
@@ -107,6 +109,8 @@ class DiscogsReleaseModelView(DiscogsReleaseModelBaseView):
 class ArtistModelView(SyncedViewMixin, CustomModelView):
     synced_by = [DISCOGS]
     datamodel = SQLAInterface(Artist)
+    # Search dropdowns on big tables: typed into, not listed (see CustomModelView).
+    search_remote_columns = ("discogs_release",)
     related_views = [DiscogsReleaseModelView]
     list_columns = [
         "name",
@@ -120,6 +124,8 @@ class ArtistModelView(SyncedViewMixin, CustomModelView):
 class GenreModelView(SyncedViewMixin, CustomModelView):
     synced_by = [DISCOGS]
     datamodel = SQLAInterface(Genre)
+    # Search dropdowns on big tables: typed into, not listed (see CustomModelView).
+    search_remote_columns = ("discogs_release",)
     base_order = ("name", "desc")
     related_views = [DiscogsReleaseModelView]
 
@@ -127,6 +133,8 @@ class GenreModelView(SyncedViewMixin, CustomModelView):
 class StyleModelView(SyncedViewMixin, CustomModelView):
     synced_by = [DISCOGS]
     datamodel = SQLAInterface(Style)
+    # Search dropdowns on big tables: typed into, not listed (see CustomModelView).
+    search_remote_columns = ("discogs_release",)
     base_order = ("name", "desc")
     related_views = [DiscogsReleaseModelView]
 
@@ -183,6 +191,7 @@ class DiscogsListingModelView(SyncedViewMixin, CustomModelView):
         "location",
         "fmt_url",
     ]
+    search_remote_columns = ("unit",)
     search_columns = [
         "listing_id",
         "release_id",

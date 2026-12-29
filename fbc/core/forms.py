@@ -1,7 +1,8 @@
 import copy
 import logging
+import time
 
-from flask import abort, redirect, request, session, url_for
+from flask import abort, jsonify, redirect, request, session, url_for
 from flask_wtf import FlaskForm
 from flask_appbuilder import ModelView, expose, has_access
 from flask_appbuilder.security.decorators import permission_name
@@ -13,6 +14,17 @@ from sqlalchemy.sql.elements import ColumnElement
 from fbc.core.widgets import LazySearchWidget
 
 logger = logging.getLogger()
+
+
+# How long a column's full list of search options is kept, per process. A
+# row added in that time shows in the dropdown only after it.
+SEARCH_OPTIONS_SECONDS = 60
+SEARCH_PAGE_SIZE = 50
+_search_options_cache = {}
+
+
+def clear_search_options_cache():
+    _search_options_cache.clear()
 
 
 class CustomForm(FlaskForm):
@@ -127,9 +139,20 @@ class CustomModelView(ModelView):
                 columns.append(column)
         return columns
 
+    # The search columns, a subset of the lazy ones, whose dropdown is a
+    # search-as-you-type box (Select2 with AJAX) rather than a list of every
+    # option. For the big tables; the rest keep the plain lazy load.
+    search_remote_columns = ()
+
+    def remote_search_columns(self):
+        """The search columns whose dropdowns are typed into."""
+        lazy = self.lazy_search_columns()
+        return [column for column in self.search_remote_columns if column in lazy]
+
     def _get_search_widget(self, form=None, exclude_cols=None, widgets=None):
         # Flask-AppBuilder's own, with the URLs the lazy dropdowns load from.
         widgets = widgets or {}
+        remote = self.remote_search_columns()
         widgets["search"] = self.search_widget(
             route_base=self.route_base,
             form=form,
@@ -140,17 +163,81 @@ class CustomModelView(ModelView):
                 column: url_for(self.endpoint + ".searchoptions", column=column)
                 for column in self.lazy_search_columns()
             },
+            remote=remote,
         )
         return widgets
+
+    def _search_options(self, column, reload=False):
+        """
+        Every (value, label, lowercase label) of the search dropdown for
+        `column`, in the order the dropdown lists them. Kept for a minute, so
+        typing in the box filters a list in memory rather than reading the
+        table on each key.
+        """
+        key = (self.endpoint, column)
+        cached = _search_options_cache.get(key)
+        now = time.monotonic()
+        if cached and not reload and now - cached[0] < SEARCH_OPTIONS_SECONDS:
+            return cached[1]
+        field = self.search_form(formdata=None)[column]
+        options = []
+        for choice in field.iter_choices():
+            value, label = str(choice[0]), str(choice[1])
+            options.append((value, label, label.lower()))
+        _search_options_cache[key] = (now, options)
+        return options
 
     @expose("/searchoptions/<column>/")
     @has_access
     @permission_name("list")
     def searchoptions(self, column):
-        """The search form's <select> for `column`, with every option."""
+        """
+        The search form's dropdown for `column`. A column that is typed into
+        gets Select2's AJAX JSON: `q` (substring of the label) and `page`
+        (from 1; 50 a page), or `ids` for the labels of the values already
+        chosen. Any other lazy column gets the <select> with every option.
+        """
+        if column in self.remote_search_columns():
+            return self._remote_search_options(column)
         if column not in self.lazy_search_columns():
             abort(404)
         return str(self.search_form.refresh()[column]())
+
+    def _remote_search_options(self, column):
+        ids = request.args.getlist("ids")
+        if ids:
+            options = self._search_options(column)
+            labels = {value: label for value, label, _ in options}
+            if any(value not in labels for value in ids):
+                # Added since the list was kept.
+                labels = {
+                    value: label
+                    for value, label, _ in self._search_options(column, reload=True)
+                }
+            return jsonify(
+                results=[
+                    {"id": value, "text": labels[value]}
+                    for value in ids
+                    if value in labels
+                ],
+                pagination={"more": False},
+            )
+        query = (request.args.get("q") or "").strip().lower()
+        try:
+            page = max(int(request.args.get("page", 1)), 1)
+        except ValueError:
+            page = 1
+        matches = [
+            option for option in self._search_options(column) if query in option[2]
+        ]
+        start = (page - 1) * SEARCH_PAGE_SIZE
+        end = start + SEARCH_PAGE_SIZE
+        return jsonify(
+            results=[
+                {"id": value, "text": label} for value, label, _ in matches[start:end]
+            ],
+            pagination={"more": end < len(matches)},
+        )
 
     list_template = "crud/list.html"
     edit_template = "crud/edit.html"

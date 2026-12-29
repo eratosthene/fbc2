@@ -55,6 +55,7 @@ class EbayDraftModelView(CustomModelView):
         "can_oauth",
     ]
     list_columns = ["title", "fmt_price", "status", "picture_count", "link_column"]
+    search_remote_columns = ("unit",)
     search_columns = ["title", "status", "unit"]
     label_columns = {
         "fmt_price": "Price",

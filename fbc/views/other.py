@@ -27,6 +27,7 @@ class OtherItemModelView(SyncedViewMixin, CustomModelView):
     show_columns = ["name", "cost", "sold", "ebay_listing", "sales_receipt"]
     add_columns = ["name", "cost", "ebay_listing"]
     edit_columns = ["name", "cost"]
+    search_remote_columns = ("ebay_listing",)
     search_columns = ["name", "cost", "sold", "ebay_listing"]
     label_columns = {
         "fmt_cost": "Cost",

@@ -119,6 +119,7 @@ class LazySearchWidget(SearchWidget):
 
     def __call__(self, **kwargs):
         lazy = self.template_args.get("lazy") or {}
+        remote = self.template_args.get("remote") or []
         active = {}
         for column, _op, value in self.filters.get_filters_values_tojson():
             active.setdefault(column, []).extend(
@@ -133,7 +134,7 @@ class LazySearchWidget(SearchWidget):
             label_columns[col] = str(form[col].label.text)
             if col in lazy:
                 form_fields[col] = lazy_select(
-                    form[col], lazy[col], active.get(col, [])
+                    form[col], lazy[col], active.get(col, []), col in remote
                 )
             else:
                 form_fields[col] = form[col]()
@@ -146,10 +147,14 @@ class LazySearchWidget(SearchWidget):
         return FormWidget.__call__(self, **kwargs)
 
 
-def lazy_select(field, url, selected):
+def lazy_select(field, url, selected, remote=False):
     """
     The <select> `field` would draw, with no options but `selected` values (so
     a filter being applied keeps its choice) and the URL to fill it from.
+
+    With `remote`, the URL is for search-as-you-type (Select2 AJAX) instead of
+    one request for every option; the selected values are drawn as their
+    value until the script has asked for their labels.
     """
     options = "".join(
         Markup('<option value="{}" selected>{}</option>').format(value, value)
@@ -157,8 +162,9 @@ def lazy_select(field, url, selected):
     )
     return Markup(
         '<select class="my_select2 form-control" data-placeholder="Select Value"'
-        ' id="{id}" name="{id}"{multiple} data-lazy-options="{url}">{options}</select>'
+        ' id="{id}" name="{id}"{multiple} {attribute}="{url}">{options}</select>'
     ).format(
+        attribute=Markup("data-remote-options" if remote else "data-lazy-options"),
         id=field.id,
         multiple=Markup(' multiple="true"') if _many(field) else "",
         url=url,
