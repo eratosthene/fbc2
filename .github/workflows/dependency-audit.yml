@@ -45,3 +45,10 @@ jobs:
         with:
           inputs: locked-requirements.txt
           no-deps: true
+          # Known, with no fixed release to upgrade to yet. Take each one out
+          # once the fix is released and locked.
+          #
+          # CVE-2026-137940: Pillow 13.0.0 and older. Dividing by -1 in
+          # ImageMath can crash the process. fbc doesn't use ImageMath.
+          ignore-vulns: |
+            CVE-2026-137940
